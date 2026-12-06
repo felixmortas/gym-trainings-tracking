@@ -1,0 +1,12 @@
+WARNING:root:pass4: LoadFromEnvironment references unknown register 1
+WARNING:root:pass4: LoadFromEnvironment references unknown register 1
+WARNING:root:pass4: LoadFromEnvironment references unknown register 1
+WARNING:root:pass4: LoadFromEnvironment references unknown register 1
+WARNING:root:pass4: LoadFromEnvironment references unknown register 1
+WARNING:root:pass4: LoadFromEnvironment references unknown register 1
+WARNING:root:pass4: LoadFromEnvironment references unknown register 1
+WARNING:root:pass4: LoadFromEnvironment references unknown register 1
+WARNING:root:pass4: LoadFromEnvironment references unknown register 1
+
+[+] Decompiled output wrote to "/Users/felix/Desktop/my-app/hermes_out/app.decompiled.js"
+

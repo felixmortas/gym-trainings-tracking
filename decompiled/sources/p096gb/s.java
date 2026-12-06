@@ -1,0 +1,12 @@
+package p096gb;
+
+/* JADX INFO: loaded from: classes2.dex */
+public enum s {
+    COUNTER,
+    UP_DOWN_COUNTER,
+    HISTOGRAM,
+    OBSERVABLE_COUNTER,
+    OBSERVABLE_UP_DOWN_COUNTER,
+    OBSERVABLE_GAUGE,
+    GAUGE
+}

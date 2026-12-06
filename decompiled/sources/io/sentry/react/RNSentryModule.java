@@ -1,0 +1,238 @@
+package io.sentry.react;
+
+import com.facebook.react.bridge.Promise;
+import com.facebook.react.bridge.ReactApplicationContext;
+import com.facebook.react.bridge.ReadableArray;
+import com.facebook.react.bridge.ReadableMap;
+import com.facebook.react.bridge.WritableMap;
+
+/* JADX INFO: loaded from: classes3.dex */
+public class RNSentryModule extends NativeRNSentrySpec {
+    private final RNSentryModuleImpl impl;
+
+    RNSentryModule(ReactApplicationContext reactApplicationContext) {
+        super(reactApplicationContext);
+        this.impl = new RNSentryModuleImpl(reactApplicationContext);
+    }
+
+    @Override // io.sentry.react.NativeRNSentrySpec
+    public void addBreadcrumb(ReadableMap readableMap) {
+        this.impl.addBreadcrumb(readableMap);
+    }
+
+    @Override // io.sentry.react.NativeRNSentrySpec
+    public void addListener(String str) {
+        this.impl.addListener(str);
+    }
+
+    @Override // io.sentry.react.NativeRNSentrySpec
+    public void captureEnvelope(String str, ReadableMap readableMap, Promise promise) {
+        this.impl.captureEnvelope(str, readableMap, promise);
+    }
+
+    @Override // io.sentry.react.NativeRNSentrySpec
+    public void captureReplay(boolean z10, Promise promise) {
+        this.impl.captureReplay(z10, promise);
+    }
+
+    @Override // io.sentry.react.NativeRNSentrySpec
+    public void captureScreenshot(Promise promise) {
+        this.impl.captureScreenshot(promise);
+    }
+
+    @Override // io.sentry.react.NativeRNSentrySpec
+    public void clearBreadcrumbs() {
+        this.impl.clearBreadcrumbs();
+    }
+
+    @Override // io.sentry.react.NativeRNSentrySpec
+    public void closeNativeSdk(Promise promise) {
+        this.impl.closeNativeSdk(promise);
+    }
+
+    @Override // io.sentry.react.NativeRNSentrySpec
+    public void crash() {
+        this.impl.crash();
+    }
+
+    @Override // io.sentry.react.NativeRNSentrySpec
+    public void crashedLastRun(Promise promise) {
+        this.impl.crashedLastRun(promise);
+    }
+
+    @Override // io.sentry.react.NativeRNSentrySpec
+    public void disableNativeFramesTracking() {
+        this.impl.disableNativeFramesTracking();
+    }
+
+    @Override // io.sentry.react.NativeRNSentrySpec
+    public void disableShakeDetection() {
+        this.impl.disableShakeDetection();
+    }
+
+    @Override // io.sentry.react.NativeRNSentrySpec
+    public void enableNativeFramesTracking() {
+        this.impl.enableNativeFramesTracking();
+    }
+
+    @Override // io.sentry.react.NativeRNSentrySpec
+    public void enableShakeDetection() {
+        this.impl.enableShakeDetection();
+    }
+
+    @Override // io.sentry.react.NativeRNSentrySpec
+    public void encodeToBase64(ReadableArray readableArray, Promise promise) {
+        this.impl.encodeToBase64(readableArray, promise);
+    }
+
+    @Override // io.sentry.react.NativeRNSentrySpec
+    public void fetchModules(Promise promise) {
+        this.impl.fetchModules(promise);
+    }
+
+    @Override // io.sentry.react.NativeRNSentrySpec
+    public void fetchNativeAppStart(Promise promise) {
+        this.impl.fetchNativeAppStart(promise);
+    }
+
+    @Override // io.sentry.react.NativeRNSentrySpec
+    public void fetchNativeDeviceContexts(Promise promise) {
+        this.impl.fetchNativeDeviceContexts(promise);
+    }
+
+    @Override // io.sentry.react.NativeRNSentrySpec
+    public void fetchNativeFrames(Promise promise) {
+        this.impl.fetchNativeFrames(promise);
+    }
+
+    @Override // io.sentry.react.NativeRNSentrySpec
+    public void fetchNativeFramesDelay(double d10, double d11, Promise promise) {
+        this.impl.fetchNativeFramesDelay(d10, d11, promise);
+    }
+
+    @Override // io.sentry.react.NativeRNSentrySpec
+    public void fetchNativeLogAttributes(Promise promise) {
+        this.impl.fetchNativeLogAttributes(promise);
+    }
+
+    @Override // io.sentry.react.NativeRNSentrySpec
+    public String fetchNativePackageName() {
+        return this.impl.fetchNativePackageName();
+    }
+
+    @Override // io.sentry.react.NativeRNSentrySpec
+    public void fetchNativeRelease(Promise promise) {
+        this.impl.fetchNativeRelease(promise);
+    }
+
+    @Override // io.sentry.react.NativeRNSentrySpec
+    public void fetchNativeSdkInfo(Promise promise) {
+        this.impl.fetchNativeSdkInfo(promise);
+    }
+
+    @Override // io.sentry.react.NativeRNSentrySpec
+    public WritableMap fetchNativeStackFramesBy(ReadableArray readableArray) {
+        return null;
+    }
+
+    @Override // io.sentry.react.NativeRNSentrySpec
+    public void fetchViewHierarchy(Promise promise) {
+        this.impl.fetchViewHierarchy(promise);
+    }
+
+    @Override // io.sentry.react.NativeRNSentrySpec
+    public String getCurrentReplayId() {
+        return this.impl.getCurrentReplayId();
+    }
+
+    @Override // io.sentry.react.NativeRNSentrySpec
+    public void getDataFromUri(String str, Promise promise) {
+        this.impl.getDataFromUri(str, promise);
+    }
+
+    @Override // io.sentry.react.NativeRNSentrySpec, com.facebook.react.bridge.NativeModule
+    public String getName() {
+        return "RNSentry";
+    }
+
+    @Override // io.sentry.react.NativeRNSentrySpec
+    public void getNewScreenTimeToDisplay(Promise promise) {
+        this.impl.getNewScreenTimeToDisplay(promise);
+    }
+
+    @Override // io.sentry.react.NativeRNSentrySpec
+    public void initNativeReactNavigationNewFrameTracking(Promise promise) {
+        this.impl.initNativeReactNavigationNewFrameTracking(promise);
+    }
+
+    @Override // io.sentry.react.NativeRNSentrySpec
+    public void initNativeSdk(ReadableMap readableMap, Promise promise) {
+        this.impl.initNativeSdk(readableMap, promise);
+    }
+
+    @Override // com.facebook.react.bridge.BaseJavaModule, com.facebook.react.bridge.NativeModule, com.facebook.react.turbomodule.core.interfaces.TurboModule
+    public void invalidate() {
+        this.impl.invalidate();
+        super.invalidate();
+    }
+
+    @Override // io.sentry.react.NativeRNSentrySpec
+    public void popTimeToDisplayFor(String str, Promise promise) {
+        this.impl.popTimeToDisplayFor(str, promise);
+    }
+
+    @Override // io.sentry.react.NativeRNSentrySpec
+    public void removeAttribute(String str) {
+        this.impl.removeAttribute(str);
+    }
+
+    @Override // io.sentry.react.NativeRNSentrySpec
+    public void removeListeners(double d10) {
+        this.impl.removeListeners(d10);
+    }
+
+    @Override // io.sentry.react.NativeRNSentrySpec
+    public boolean setActiveSpanId(String str) {
+        return this.impl.setActiveSpanId(str);
+    }
+
+    @Override // io.sentry.react.NativeRNSentrySpec
+    public void setAttribute(String str, String str2) {
+        this.impl.setAttribute(str, str2);
+    }
+
+    @Override // io.sentry.react.NativeRNSentrySpec
+    public void setAttributes(ReadableMap readableMap) {
+        this.impl.setAttributes(readableMap);
+    }
+
+    @Override // io.sentry.react.NativeRNSentrySpec
+    public void setContext(String str, ReadableMap readableMap) {
+        this.impl.setContext(str, readableMap);
+    }
+
+    @Override // io.sentry.react.NativeRNSentrySpec
+    public void setExtra(String str, String str2) {
+        this.impl.setExtra(str, str2);
+    }
+
+    @Override // io.sentry.react.NativeRNSentrySpec
+    public void setTag(String str, String str2) {
+        this.impl.setTag(str, str2);
+    }
+
+    @Override // io.sentry.react.NativeRNSentrySpec
+    public void setUser(ReadableMap readableMap, ReadableMap readableMap2) {
+        this.impl.setUser(readableMap, readableMap2);
+    }
+
+    @Override // io.sentry.react.NativeRNSentrySpec
+    public WritableMap startProfiling(boolean z10) {
+        return this.impl.startProfiling(z10);
+    }
+
+    @Override // io.sentry.react.NativeRNSentrySpec
+    public WritableMap stopProfiling() {
+        return this.impl.stopProfiling();
+    }
+}
