@@ -26,3 +26,10 @@
 - Difficulté : la story ne dit pas si une séance sans exercice, ou un exercice sans série, peut être enregistré. Décision : accepter (comportement livré), à bloquer plus tard si voulu.
 - Limites connues : un rechargement pendant la création d'un exercice depuis une séance perd la saisie ; quitter un formulaire par un onglet puis faire retour le rouvre ; une app 1.2 ouvrirait les données en version 2 en lecture seule.
 - À vérifier sur le téléphone : listes déroulantes, clavier décimal, bouton retour dans les formulaires et la confirmation.
+
+### 2-1-démarrer-et-noter-un-entraînement
+- Statut : `done`. `npm test` (90 tests) et `npm run build` passent (commit `0fd9279`).
+- Écart par rapport à la story : bouton « Reprendre l'entraînement » ajouté, pour qu'un entraînement dont la séance a été supprimée reste accessible. Décision : le garder.
+- Choix non tranchés par la story, acceptés tels quels : « Terminer » agit en un toucher ; un entraînement sans série cochée compte comme une réalisation ; une valeur laissée sur « 12, » n'est pas enregistrée.
+- À vérifier sur le téléphone : reprise après fermeture, mode avion, signe moins sur le clavier décimal (charge assistée), largeur des lignes de série, bouton retour.
+- Avant de mettre à jour l'app sur le téléphone : faire un export JSON (données migrées en version 3).

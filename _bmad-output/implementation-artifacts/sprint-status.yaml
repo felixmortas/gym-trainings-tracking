@@ -42,7 +42,7 @@ development_status:
   epic-1-retrospective: optional
 
   epic-2: in-progress
-  2-1-démarrer-et-noter-un-entraînement: backlog
+  2-1-démarrer-et-noter-un-entraînement: done
   2-2-adapter-un-entraînement-en-cours: backlog
   2-3-prévisionnel-et-minuteur: backlog
   2-4-lire-le-compte-rendu: backlog
