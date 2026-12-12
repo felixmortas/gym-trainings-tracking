@@ -40,3 +40,12 @@
 - Comportements acceptés tels quels : retrait en un toucher sans annulation ; un entraînement sans exercice peut être terminé ; un tempo ou repos vidé reprend la valeur d'ouverture de la page ; l'écran ne suit pas un exercice déplacé.
 - Écarts du sous-agent par rapport à `bmad-build-auto` : relecteurs en arrière-plan, diff transmis par chemin, corrections appliquées directement. Sans effet sur le résultat vérifié.
 - À vérifier sur le téléphone : largeur des rangées, listes déroulantes, clavier décimal, bouton retour et défilement après « Créer un exercice ».
+
+### 2-3-prévisionnel-et-minuteur
+- Statut : `done`. `npm test` (113 tests) et `npm run build` passent (commit `8361642`).
+- Comportements à trancher plus tard, acceptés tels quels : un estimé saisi sur un côté jamais coché n'est pas repris ; une série cochée sans valeur sert quand même de source (prévisionnel vide) ; quitter la page d'entraînement relâche le verrou d'écran ; un repos de 0 s affiche aussitôt « 00:00 ».
+- Avant de mettre à jour l'app sur le téléphone : faire un export JSON (données en version 4).
+- À vérifier sur le téléphone : minuteur après verrouillage, écran allumé, lisibilité du grisé et du clignotement, mode avion.
+
+### Quota avant la story 2-4
+- À 17:12, 86 % de la session utilisés, pour 11 à 14 % par story. Décision : attendre la réinitialisation et reprendre à 17:21.
