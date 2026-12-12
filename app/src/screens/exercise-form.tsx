@@ -70,8 +70,7 @@ export function ExerciseForm({ id, addTo }: Omit<Extract<Page, { kind: 'exercise
     })
     if (savedId === undefined) return
     if (addTo === 'template') addToDraft(savedId)
-    const running = store.data.peek().current
-    if (addTo === 'workout' && running) store.addExercise(running.id, savedId)
+    else if (addTo) store.addExercise(addTo.workoutId, savedId)
     closePage()
   }
 

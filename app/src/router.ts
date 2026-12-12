@@ -5,34 +5,42 @@ export type Route = (typeof routes)[number]
 
 export const hrefFor = (route: Route) => `#/${route}`
 
-// Sous-pages de Séances. id null : création.
+// Sous-pages de Séances et d'Activités. id null : création.
 export type Page =
-  // addTo : l'exercice créé est ajouté à la séance en saisie ou à l'entraînement.
-  | { kind: 'exercise'; id: string | null; addTo: 'template' | 'workout' | null }
+  // addTo : l'exercice créé est ajouté à la séance en saisie ou à l'entraînement visé.
+  | {
+      kind: 'exercise'
+      id: string | null
+      addTo: 'template' | { workoutId: string } | null
+    }
   | { kind: 'template'; id: string | null }
   | { kind: 'workout' }
   | { kind: 'report'; id: string }
+  | { kind: 'edit'; id: string }
 
 export const pageHref = {
   exercise: (id?: string) => `#/templates/exercise${id ? `/${id}` : ''}`,
   // Exercice créé depuis une séance en cours de saisie.
   exerciseForTemplate: '#/templates/exercise-for-template',
-  // Exercice créé pendant l'entraînement.
-  exerciseForWorkout: '#/templates/exercise-for-workout',
+  // Exercice créé pendant un entraînement ou sa correction : l'onglet reste celui d'où l'on vient.
+  exerciseForWorkout: (tab: 'templates' | 'activities', workoutId: string) =>
+    `#/${tab}/exercise-for-workout/${workoutId}`,
   template: (id?: string) => `#/templates/template${id ? `/${id}` : ''}`,
   // L'entraînement en cours.
   workout: '#/templates/workout',
-  // Compte-rendu d'un entraînement terminé.
-  report: (id: string) => `#/templates/report/${id}`,
+  // Compte-rendu d'un entraînement terminé, et sa correction.
+  report: (id: string) => `#/activities/report/${id}`,
+  edit: (id: string) => `#/activities/edit/${id}`,
 }
 
 function readPage(hash: string): Page | null {
   if (hash === pageHref.exerciseForTemplate)
     return { kind: 'exercise', id: null, addTo: 'template' }
-  if (hash === pageHref.exerciseForWorkout) return { kind: 'exercise', id: null, addTo: 'workout' }
+  const added = /^#\/(?:templates|activities)\/exercise-for-workout\/([^/]+)$/.exec(hash)
+  if (added) return { kind: 'exercise', id: null, addTo: { workoutId: added[1]! } }
   if (hash === pageHref.workout) return { kind: 'workout' }
-  const report = /^#\/templates\/report\/([^/]+)$/.exec(hash)
-  if (report) return { kind: 'report', id: report[1]! }
+  const past = /^#\/activities\/(report|edit)\/([^/]+)$/.exec(hash)
+  if (past) return { kind: past[1] as 'report' | 'edit', id: past[2]! }
   const match = /^#\/templates\/(exercise|template)(?:\/([^/]+))?$/.exec(hash)
   if (!match) return null
   const id = match[2] ?? null
@@ -42,8 +50,10 @@ function readPage(hash: string): Page | null {
 }
 
 // Hash vide ou inconnu = Activités.
-const readRoute = (hash: string): Route =>
-  readPage(hash) ? 'templates' : (routes.find((r) => hrefFor(r) === hash) ?? 'activities')
+const readRoute = (hash: string): Route => {
+  if (!readPage(hash)) return routes.find((r) => hrefFor(r) === hash) ?? 'activities'
+  return hash.startsWith(`${hrefFor('activities')}/`) ? 'activities' : 'templates'
+}
 
 const currentHash = signal(location.hash)
 export const currentRoute = computed(() => readRoute(currentHash.value))
@@ -96,7 +106,7 @@ export function closePage() {
     leaving = true
     history.back()
   } else {
-    history.replaceState(null, '', hrefFor('templates'))
+    history.replaceState(null, '', hrefFor(currentRoute.peek()))
     sync()
   }
 }

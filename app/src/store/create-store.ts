@@ -363,6 +363,12 @@ export function createStore(
       if (data.peek().current?.id === workoutId) change(() => ({ current: null }))
     },
 
+    /** Supprime un entraînement terminé. */
+    deleteWorkout(id: Id) {
+      if (!data.peek().workouts.some((w) => w.id === id)) return
+      change((current) => ({ workouts: current.workouts.filter((w) => w.id !== id) }))
+    },
+
     /** Vérifie un fichier à importer, sans rien modifier. */
     parse: (text: string) => parseDocument(text, migrations),
 

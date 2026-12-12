@@ -243,6 +243,13 @@ summary {
   text-align: right;
 }
 
+/* Liste des entraînements : toute la ligne se touche. */
+.workout-link {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+
 /* Séries du compte-rendu : colonne du type de même largeur partout, tient sur 360 px. */
 .report-sets {
   width: 100%;

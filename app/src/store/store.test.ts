@@ -1,4 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest'
+import { workoutReport } from '../domain/report'
 import {
   backupKey,
   createStore,
@@ -913,4 +914,74 @@ test('entraînement terminé : prévisionnel d’un antérieur seulement, minute
   const edited = store.data.value.workouts[1]
   expect(edited.items[0].sets[0].sides[0].actual).toEqual({ kg: 20 })
   expect(edited.rest).toBeNull()
+})
+
+// Un entraînement terminé avec un côté noté, et un autre en cours, minuteur armé.
+function withFinished() {
+  const context = withWorkout()
+  const { store, templateId, workoutId, ref } = context
+  const side = ref()
+  store.setValue(side, 'reps', 8)
+  store.setDone(side, true)
+  store.finishWorkout(workoutId)
+  store.startWorkout(templateId)
+  store.setDone(
+    {
+      workoutId: context.current().id,
+      itemId: context.current().items[0].id,
+      setId: context.current().items[0].sets[1].id,
+      side: 0,
+    },
+    true,
+  )
+  const finished = () => store.data.value.workouts[0]
+  return { ...context, side, finished }
+}
+
+test('corriger un terminé : totaux recalculés ; séance, en cours et minuteur intacts', () => {
+  const { storage, store, side, finished, current } = withFinished()
+  const running = current()
+  const before = library(store)
+  expect(running.rest).not.toBeNull()
+  expect(workoutReport(finished()).massKg).toBe(0)
+
+  store.setValue(side, 'kg', 10)
+  expect(workoutReport(finished()).massKg).toBe(80)
+  store.addSet(side.workoutId, side.itemId)
+  expect(workoutReport(finished()).sets).toEqual({ done: 1, total: 4 })
+  store.setDone({ ...side, setId: finished().items[0].sets.at(-1)!.id }, true)
+  expect(workoutReport(finished()).sets).toEqual({ done: 2, total: 4 })
+  store.removeSet(side.workoutId, side.itemId, side.setId)
+  expect(workoutReport(finished()).massKg).toBe(0)
+
+  expect(finished().rest).toBeNull()
+  expect(current()).toBe(running)
+  expect(library(store)).toBe(before)
+  expect(createStore(storage).data.value).toEqual(store.data.value)
+})
+
+test('supprimer un terminé : lui seul ; id inconnu sans effet', () => {
+  const { storage, store, workoutId, current } = withFinished()
+  const running = current()
+  const before = library(store)
+  const { workouts } = store.data.value
+  store.deleteWorkout('inconnu')
+  store.deleteWorkout(running.id)
+  expect(store.data.value.workouts).toBe(workouts)
+
+  store.deleteWorkout(workoutId)
+  expect(store.data.value.workouts).toEqual([])
+  expect(current()).toBe(running)
+  expect(library(store)).toBe(before)
+  expect(createStore(storage).data.value).toEqual(store.data.value)
+})
+
+test('lecture seule : supprimer un entraînement sans effet', () => {
+  const { storage, store, workoutId } = withFinished()
+  storage.items.set(storageKey, '{')
+  store.reload()
+  const { workouts } = store.data.value
+  store.deleteWorkout(workoutId)
+  expect(store.data.value.workouts).toBe(workouts)
+  expect([...storage.items]).toEqual([[storageKey, '{']])
 })

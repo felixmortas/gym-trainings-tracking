@@ -1,5 +1,7 @@
 import { Fragment } from 'preact'
-import { formatDecimal } from '../domain/decimal'
+import { useState } from 'preact/hooks'
+import { Confirm } from '../components/confirm'
+import { formatDecimal, formatMass } from '../domain/decimal'
 import { setTypeLabels } from '../domain/exercise'
 import { workoutReport } from '../domain/report'
 import {
@@ -9,20 +11,31 @@ import {
   valueFields,
   valueLabels,
 } from '../domain/workout'
-import { closePage } from '../router'
+import { closePage, isLeaving, openPage, pageHref } from '../router'
 import { store } from '../store'
 
-const formatMass = (kg: number) => `${formatDecimal(Math.round(kg * 100) / 100)} kg`
-
 export function Report({ id }: { id: string }) {
+  const [deleting, setDeleting] = useState(false)
   const workout = store.data.value.workouts.find((w) => w.id === id)
+  const readOnly = store.readOnly.value
+
+  function remove() {
+    if (isLeaving()) return
+    setDeleting(false)
+    // Passé en lecture seule entre-temps (autre fenêtre) : rien n'est supprimé, on reste là.
+    if (store.readOnly.peek()) return
+    store.deleteWorkout(id)
+    closePage()
+  }
 
   if (!workout) {
+    // Supprimé, le retour est en route.
+    if (isLeaving()) return null
     return (
       <>
         <p>Entraînement introuvable.</p>
         <button type="button" onClick={closePage}>
-          Retour aux séances
+          Retour
         </button>
       </>
     )
@@ -105,6 +118,23 @@ export function Report({ id }: { id: string }) {
           )
         })}
       </ul>
+
+      <div class="actions">
+        <button type="button" disabled={readOnly} onClick={() => openPage(pageHref.edit(id))}>
+          Modifier
+        </button>
+        <button type="button" disabled={readOnly} onClick={() => setDeleting(true)}>
+          Supprimer
+        </button>
+      </div>
+      {deleting && (
+        <Confirm
+          message={`Supprimer l’entraînement « ${report.name} » ?`}
+          confirmLabel="Supprimer"
+          onConfirm={remove}
+          onCancel={() => setDeleting(false)}
+        />
+      )}
     </>
   )
 }

@@ -7,7 +7,7 @@ import { Profile } from './screens/profile'
 import { Report } from './screens/report'
 import { TemplateEditor } from './screens/template-editor'
 import { Templates } from './screens/templates'
-import { WorkoutPage } from './screens/workout'
+import { EditPage, WorkoutPage } from './screens/workout'
 import { store } from './store'
 import type { StoreError } from './store/create-store'
 
@@ -42,13 +42,21 @@ const tabs: Record<Route, { label: string; Screen: ComponentType }> = {
 function subPage(page: Page) {
   switch (page.kind) {
     case 'exercise':
-      return <ExerciseForm key={`${page.id}-${page.addTo}`} id={page.id} addTo={page.addTo} />
+      return (
+        <ExerciseForm
+          key={`${page.id}-${JSON.stringify(page.addTo)}`}
+          id={page.id}
+          addTo={page.addTo}
+        />
+      )
     case 'template':
       return <TemplateEditor key={String(page.id)} id={page.id} />
     case 'workout':
       return <WorkoutPage />
     case 'report':
       return <Report key={page.id} id={page.id} />
+    case 'edit':
+      return <EditPage key={page.id} id={page.id} />
   }
 }
 

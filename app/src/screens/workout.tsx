@@ -291,6 +291,36 @@ function Item({ workoutId, item, forecast, first, last }: ItemProps) {
   )
 }
 
+// En cours d'entraînement comme en correction.
+function Exercises({
+  workout,
+  onCreate,
+}: {
+  workout: DeepReadonly<Workout>
+  onCreate: () => void
+}) {
+  return (
+    <>
+      <ul class="list">
+        {workout.items.map((item, index) => (
+          <Item
+            key={item.id}
+            workoutId={workout.id}
+            item={item}
+            forecast={itemForecast(store.data.value.workouts, workout, item)}
+            first={index === 0}
+            last={index === workout.items.length - 1}
+          />
+        ))}
+      </ul>
+      <ExercisePicker
+        onChoose={(exerciseId) => store.addExercise(workout.id, exerciseId)}
+        onCreate={onCreate}
+      />
+    </>
+  )
+}
+
 function Running({ workout }: { workout: DeepReadonly<Workout> }) {
   const [abandoning, setAbandoning] = useState(false)
   const readOnly = store.readOnly.value
@@ -311,21 +341,9 @@ function Running({ workout }: { workout: DeepReadonly<Workout> }) {
       </p>
       <fieldset disabled={readOnly}>
         <Location workoutId={workout.id} location={workout.location} />
-        <ul class="list">
-          {workout.items.map((item, index) => (
-            <Item
-              key={item.id}
-              workoutId={workout.id}
-              item={item}
-              forecast={itemForecast(store.data.value.workouts, workout, item)}
-              first={index === 0}
-              last={index === workout.items.length - 1}
-            />
-          ))}
-        </ul>
-        <ExercisePicker
-          onChoose={(exerciseId) => store.addExercise(workout.id, exerciseId)}
-          onCreate={() => openPage(pageHref.exerciseForWorkout)}
+        <Exercises
+          workout={workout}
+          onCreate={() => openPage(pageHref.exerciseForWorkout('templates', workout.id))}
         />
       </fieldset>
       <div class="actions">
@@ -364,6 +382,39 @@ export function WorkoutPage() {
       <p>Aucun entraînement en cours.</p>
       <button type="button" onClick={closePage}>
         Retour
+      </button>
+    </>
+  )
+}
+
+/** Correction d'un entraînement terminé : chaque saisie est enregistrée, sans annulation. */
+export function EditPage({ id }: { id: string }) {
+  const workout = store.data.value.workouts.find((w) => w.id === id)
+
+  if (!workout) {
+    if (isLeaving()) return null
+    return (
+      <>
+        <p>Entraînement introuvable.</p>
+        <button type="button" onClick={closePage}>
+          Retour
+        </button>
+      </>
+    )
+  }
+
+  return (
+    <>
+      <h1>{workout.name}</h1>
+      <p>{new Date(workout.startedAt).toLocaleDateString('fr-FR')}</p>
+      <fieldset disabled={store.readOnly.value}>
+        <Exercises
+          workout={workout}
+          onCreate={() => openPage(pageHref.exerciseForWorkout('activities', workout.id))}
+        />
+      </fieldset>
+      <button type="button" class="primary wide" onClick={closePage}>
+        Retour au compte-rendu
       </button>
     </>
   )

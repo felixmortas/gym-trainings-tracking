@@ -15,3 +15,5 @@ export function parseDecimal(text: string): number | null | undefined {
 
 export const formatDecimal = (value: number | null): string =>
   value === null ? '' : String(value).replace('.', ',')
+
+export const formatMass = (kg: number) => `${formatDecimal(Math.round(kg * 100) / 100)} kg`
