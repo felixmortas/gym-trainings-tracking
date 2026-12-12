@@ -49,3 +49,9 @@
 
 ### Quota avant la story 2-4
 - À 17:12, 86 % de la session utilisés, pour 11 à 14 % par story. Décision : attendre la réinitialisation et reprendre à 17:21.
+
+### 2-4-lire-le-compte-rendu
+- Statut : `done`, après reprise à 17:21. `npm test` (129 tests) et `npm run build` passent (commit `003f460`).
+- Choix d'interprétation acceptés : un échauffement coché figure dans le détail mais pas dans les totaux ; un exercice présent deux fois compte deux fois.
+- Limites : compte-rendu inaccessible une fois quitté et « Terminer » non annulable avant l'epic 3 ; sans poids au profil, les exercices au poids du corps ne comptent que la charge ajoutée, sans le signaler.
+- À vérifier sur le téléphone : lisibilité, bouton retour.
