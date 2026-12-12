@@ -1,5 +1,5 @@
-Application de musculation locale, en PWA.
-Minimaliste et utilisation personnelle uniquement.
+Application de musculation locale, en PWA : Preact, Vite, Typescript.
+Minimaliste et utilisation personnelle uniquement. Interface en Français
 
 Objectif : développement rapide et léger. Le minimum de tests pour ne pas ralentir le développement.
 
@@ -17,6 +17,11 @@ Objectif : développement rapide et léger. Le minimum de tests pour ne pas rale
 - Plein de statistiques pertinentes pour suivre le progrès en musculation
 
 # Pages
+## Profil
+- Age
+- Poids (en kg)
+- Taille (en cm)
+
 ## Création d'un exercice
 - Nom
 - Muscle principal (liste déroulable)
@@ -29,8 +34,6 @@ Objectif : développement rapide et léger. Le minimum de tests pour ne pas rale
 - Instructions (optionnel)
 
 ## Création d'un entraînement
-- Date
-- Lieu
 - En groupe : solo ou avec quelqu'un (nom)
 - Bouton ajouter un exercice : liste déroulante, avec option pour créer un exercice qui renvoie vers la page de création
 - Liste des exercices :
@@ -40,7 +43,11 @@ Objectif : développement rapide et léger. Le minimum de tests pour ne pas rale
 
 ## Page déroulement d'un entraînement
 - Chronomètre de l'entraînemeent : déclenchement au début de l'entraînement
-- Chronomètre de pause : toujours affiché en haut de l'écran même quand on scrolle, si possible ne pas mettre en veille l'écran automatiquement quand il tourne
+- Minuteur de pause : toujours affiché en haut de l'écran même quand on scrolle, si possible ne pas mettre en veille l'écran automatiquement quand il tourne. Lorsqu'il atteint 0, le faire clignoter en vert.
+- Nom de l'entraînement
+- Date
+- Lieu
+- Bouton "Démarrer" qui disparait quand on clic dessus et lance le chronomètre de l'entraînement
 - Affichage de chaque exercice :
     - bouton pour déplacer l'ordre de l'exercice dans l'entraînement
     - bouton pour supprimer l'exercice
@@ -48,7 +55,7 @@ Objectif : développement rapide et léger. Le minimum de tests pour ne pas rale
     - affichage de chaque série :
         - prévisionnel (= estimé pour le futur de la dernière fois que cet exercice a été réalisé)
         - réel
-        - estimé pour le futur
+        - estimé pour le futur : pré-remplissage à partir de `réel`, saisissable. Devient le prévisionnel la fois suivante.
         - checkbox "réalisé" : reset et déclenche le chronomètre de pause.
     - bouton ajouter une série
     - Ressenti : facile, OK, difficile
@@ -60,7 +67,7 @@ Objectif : développement rapide et léger. Le minimum de tests pour ne pas rale
 - Nom
 - Exercices réalisés / Exercices totaux enregistrés
 - Durée
-- Masse totale soulevée (en kg)
+- Masse totale soulevée (en kg). Au poids du corps = poids du corps +/- charge (lesté ou assisté)
 - Séries réalisées / séries totales enregistrées
 - Liste des muscles travaillés avec nombre de séries pour chacun
 - Descriptif de la séance par exercice :
@@ -99,6 +106,7 @@ Objectif : développement rapide et léger. Le minimum de tests pour ne pas rale
 ## Repos
 - Entre chaque série
 - Entre chaque membre (gauche et droit) : pause entre séries identique avec pause entre membre (exemple : 4 séries par bras -> bras gauche, 1 min de pause, bras droit, 1 min de pause, bras gauche, 1 min de pause, bras droit, 1 min pause, bras gauche, ...)
+- Une seule durée par exercice
 
 ## Equipement
 - machine poulie
@@ -136,3 +144,4 @@ Objectif : développement rapide et léger. Le minimum de tests pour ne pas rale
 # Règles de fonctionnement
 - Modifier un entraînement pendant le déroulement ne le modifie pas dans la liste des entraînements enregistrés
 - un exercice unilatéral a 1 série par côté. Exemple : 4 séries de 12 pour un exercice unilatéral affichera 8 séries, mais ne prendra en compte que 4 séries pour les stats. La moyenne des charges/reps de la série de chaque bras = une série effective pour les stats
+- Data importable/exportable en JSON
