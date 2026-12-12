@@ -115,7 +115,7 @@ Objectif : développement rapide et léger. Le minimum de tests pour ne pas rale
 - haltères (10kg par haltère = 20kg pour le tonnage)
 - barre libre
 - barre guidée
-- disque
+- poids unique
 - poids du corps
 - banc
 - custom
