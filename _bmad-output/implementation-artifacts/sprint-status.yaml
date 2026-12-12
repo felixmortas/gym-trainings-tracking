@@ -35,13 +35,13 @@ project_key: NOKEY
 tracking_system: file-system
 story_location: _bmad-output/implementation-artifacts
 development_status:
-  epic-1: in-progress
+  epic-1: done
   1-1-installer-l-app-sur-le-téléphone: done
   1-2-enregistrer-mon-poids-et-sauvegarder-mes-données: done
-  1-3-gérer-mes-exercices-et-mes-séances: backlog
+  1-3-gérer-mes-exercices-et-mes-séances: done
   epic-1-retrospective: optional
 
-  epic-2: backlog
+  epic-2: in-progress
   2-1-démarrer-et-noter-un-entraînement: backlog
   2-2-adapter-un-entraînement-en-cours: backlog
   2-3-prévisionnel-et-minuteur: backlog

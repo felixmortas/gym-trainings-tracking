@@ -20,3 +20,9 @@
 - Difficulté : le sous-agent a rendu un point d'étape avant d'avoir fini (son implémentation tournait encore). Décision : attendre, sans rien relancer ; il a ensuite terminé la story.
 - À vérifier sur le téléphone : clavier décimal, export vers les téléchargements, choix du fichier à l'import, bouton retour sur la confirmation, stockage persistant (non accordé en Chrome headless).
 - Limites connues : après un échec d'écriture, un enregistrement d'une autre fenêtre remplace la modification non sauvegardée ; à partir de la première migration (story 1.3), importer un fichier d'ancien format remplacera `epilog.backup` par le texte de ce fichier.
+
+### 1-3-gérer-mes-exercices-et-mes-séances
+- Statut : `done`. `npm test` (47 tests) et `npm run build` passent (commit `cc74d7a`).
+- Difficulté : la story ne dit pas si une séance sans exercice, ou un exercice sans série, peut être enregistré. Décision : accepter (comportement livré), à bloquer plus tard si voulu.
+- Limites connues : un rechargement pendant la création d'un exercice depuis une séance perd la saisie ; quitter un formulaire par un onglet puis faire retour le rouvre ; une app 1.2 ouvrirait les données en version 2 en lecture seule.
+- À vérifier sur le téléphone : listes déroulantes, clavier décimal, bouton retour dans les formulaires et la confirmation.
