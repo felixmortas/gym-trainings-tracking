@@ -9,16 +9,20 @@ export const hrefFor = (route: Route) => `#/${route}`
 export type Page =
   | { kind: 'exercise'; id: string | null; forTemplate: boolean }
   | { kind: 'template'; id: string | null }
+  | { kind: 'workout' }
 
 export const pageHref = {
   exercise: (id?: string) => `#/templates/exercise${id ? `/${id}` : ''}`,
   // Exercice créé depuis une séance en cours de saisie.
   exerciseForTemplate: '#/templates/exercise-for-template',
   template: (id?: string) => `#/templates/template${id ? `/${id}` : ''}`,
+  // L'entraînement en cours.
+  workout: '#/templates/workout',
 }
 
 function readPage(hash: string): Page | null {
   if (hash === pageHref.exerciseForTemplate) return { kind: 'exercise', id: null, forTemplate: true }
+  if (hash === pageHref.workout) return { kind: 'workout' }
   const match = /^#\/templates\/(exercise|template)(?:\/([^/]+))?$/.exec(hash)
   if (!match) return null
   const id = match[2] ?? null
@@ -58,6 +62,14 @@ export function openPage(href: string) {
   history.pushState({ pushed: true }, '', href)
   sync()
   scrollTo(0, 0)
+}
+
+/** À l'ouverture de l'app : affiche une sous-page, le bouton retour menant à Séances. */
+export function openOnStart(href: string) {
+  // Rechargement de cette page : l'historique est déjà en place.
+  if (location.hash === href && history.state?.pushed) return
+  history.replaceState(null, '', hrefFor('templates'))
+  openPage(href)
 }
 
 /** Ferme une sous-page sans l'empiler : le bouton retour ne la rouvre pas. */

@@ -1,4 +1,5 @@
 import { useState } from 'preact/hooks'
+import { ChoiceField, fromChoice, toChoice } from '../components/choice-field'
 import { TimingFields } from '../components/timing-fields'
 import type { Muscle } from '../domain/app-data'
 import {
@@ -16,55 +17,6 @@ import {
 import { closePage, isLeaving } from '../router'
 import { store } from '../store'
 import { addToDraft } from './template-editor'
-
-// Choix dans une liste, ou « Autre… » avec un texte libre.
-type Choice = { selected: string; custom: string }
-const other = 'custom'
-
-const toChoice = (list: readonly string[], value = ''): Choice =>
-  value === '' || list.includes(value)
-    ? { selected: value, custom: '' }
-    : { selected: other, custom: value }
-
-const fromChoice = ({ selected, custom }: Choice) => (selected === other ? custom : selected)
-
-function ChoiceField(props: {
-  label: string
-  list: readonly string[]
-  value: Choice
-  onChange: (value: Choice) => void
-}) {
-  const { label, list, value, onChange } = props
-  return (
-    <>
-      <label class="field">
-        {label}
-        <select
-          value={value.selected}
-          onChange={(e) => onChange({ ...value, selected: e.currentTarget.value })}
-        >
-          <option value="">Aucun</option>
-          {list.map((item) => (
-            <option key={item} value={item}>
-              {item}
-            </option>
-          ))}
-          <option value={other}>Autre…</option>
-        </select>
-      </label>
-      {value.selected === other && (
-        <input
-          class="wide"
-          type="text"
-          aria-label={`${label} : autre`}
-          autocomplete="off"
-          value={value.custom}
-          onInput={(e) => onChange({ ...value, custom: e.currentTarget.value })}
-        />
-      )}
-    </>
-  )
-}
 
 function LabelledSelect<T extends string>(props: {
   label: string
@@ -156,11 +108,18 @@ export function ExerciseForm({ id, forTemplate }: { id: string | null; forTempla
           </label>
           <ChoiceField
             label="Équipement"
+            emptyLabel="Aucun"
             list={equipments}
             value={equipment}
             onChange={setEquipment}
           />
-          <ChoiceField label="Marque" list={brands} value={brand} onChange={setBrand} />
+          <ChoiceField
+            label="Marque"
+            emptyLabel="Aucun"
+            list={brands}
+            value={brand}
+            onChange={setBrand}
+          />
           <LabelledSelect
             label="Type de notation"
             labels={notationLabels}

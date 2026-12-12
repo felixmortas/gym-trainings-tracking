@@ -1,4 +1,15 @@
-import type { AppData, Exercise, Tempo, Template, TemplateItem } from '../domain/app-data'
+import type {
+  AppData,
+  Exercise,
+  Side,
+  Tempo,
+  Template,
+  TemplateItem,
+  Values,
+  Workout,
+  WorkoutItem,
+  WorkoutSet,
+} from '../domain/app-data'
 import {
   lateralityLabels,
   muscles,
@@ -6,6 +17,7 @@ import {
   setTypeLabels,
   tempoPhases,
 } from '../domain/exercise'
+import { feelingLabels, isValidValue, sideCount, valueKeys } from '../domain/workout'
 
 type Json = Record<string, unknown>
 export type Migration = (document: Json) => Json
@@ -13,6 +25,7 @@ export type Migration = (document: Json) => Json
 // migrations[n] fait passer de la version n + 1 à la version n + 2.
 export const migrations: Migration[] = [
   (document) => ({ ...document, exercises: [], templates: [] }),
+  (document) => ({ ...document, workouts: [], current: null }),
 ]
 
 export const currentVersion = (list: Migration[]) => 1 + list.length
@@ -50,6 +63,13 @@ function text(value: unknown): string {
 function amount(value: unknown): number {
   check(typeof value === 'number' && Number.isFinite(value) && value >= 0)
   return value
+}
+
+// Poids du corps : null tant qu'il n'est pas renseigné.
+function bodyweight(value: unknown): number | null {
+  if (value === null) return null
+  check(amount(value) > 0)
+  return value as number
 }
 
 function oneOf<T extends string>(values: readonly T[], value: unknown): T {
@@ -106,6 +126,60 @@ function template(value: unknown, exerciseIds: Set<string>): Template {
   }
 }
 
+function values(value: unknown, notation: Exercise['notation']): Values {
+  const source = object(value)
+  const result: Values = {}
+  for (const key of valueKeys) {
+    const entry = source[key]
+    if (entry === undefined) continue
+    check(typeof entry === 'number' && isValidValue(notation, key, entry))
+    result[key] = entry
+  }
+  return result
+}
+
+function side(value: unknown, notation: Exercise['notation']): Side {
+  const source = object(value)
+  check(typeof source.done === 'boolean')
+  return { done: source.done, actual: values(source.actual, notation) }
+}
+
+function workoutSet(value: unknown, of: Exercise): WorkoutSet {
+  const source = object(value)
+  const sides = array(source.sides).map((entry) => side(entry, of.notation))
+  check(sides.length === sideCount(of.laterality))
+  return { id: text(source.id), type: oneOf(keys(setTypeLabels), source.type), sides }
+}
+
+function workoutItem(value: unknown): WorkoutItem {
+  const source = object(value)
+  const copy = exercise(source.exercise)
+  const result: WorkoutItem = {
+    id: text(source.id),
+    exercise: copy,
+    sets: uniqueIds(array(source.sets).map((set) => workoutSet(set, copy))),
+  }
+  if (source.feeling !== undefined) result.feeling = oneOf(keys(feelingLabels), source.feeling)
+  return result
+}
+
+// La séance et les exercices d'origine peuvent avoir disparu : rien n'est recoupé avec eux.
+function workout(value: unknown): Workout {
+  const source = object(value)
+  const { location, endedAt } = source
+  check(typeof location === 'string')
+  return {
+    id: text(source.id),
+    templateId: text(source.templateId),
+    name: text(source.name),
+    location,
+    startedAt: amount(source.startedAt),
+    endedAt: endedAt === null ? null : amount(endedAt),
+    bodyweightKg: bodyweight(source.bodyweightKg),
+    items: uniqueIds(array(source.items).map(workoutItem)),
+  }
+}
+
 export function parseDocument(content: string, list: Migration[] = migrations): ParsedDocument {
   try {
     let document: unknown = JSON.parse(content)
@@ -120,12 +194,7 @@ export function parseDocument(content: string, list: Migration[] = migrations): 
 
     const profile = (document as Json).profile
     if (!isObject(profile)) return unreadable
-    const { bodyweightKg } = profile
-    if (
-      bodyweightKg !== null &&
-      !(typeof bodyweightKg === 'number' && Number.isFinite(bodyweightKg) && bodyweightKg > 0)
-    )
-      return unreadable
+    const bodyweightKg = bodyweight(profile.bodyweightKg)
 
     const exercises = uniqueIds(array((document as Json).exercises).map(exercise))
     const exerciseIds = new Set(exercises.map((e) => e.id))
@@ -133,9 +202,23 @@ export function parseDocument(content: string, list: Migration[] = migrations): 
       array((document as Json).templates).map((value) => template(value, exerciseIds)),
     )
 
+    const workouts = array((document as Json).workouts).map(workout)
+    check(workouts.every((w) => w.endedAt !== null))
+    const running = (document as Json).current
+    const current = running === null ? null : workout(running)
+    check(current === null || current.endedAt === null)
+    uniqueIds(current ? [...workouts, current] : workouts)
+
     return {
       ok: true,
-      data: { schemaVersion: target, profile: { bodyweightKg }, exercises, templates },
+      data: {
+        schemaVersion: target,
+        profile: { bodyweightKg },
+        exercises,
+        templates,
+        workouts,
+        current,
+      },
       backup: version < target ? content : null,
     }
   } catch {

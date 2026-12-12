@@ -6,6 +6,7 @@ import { ExerciseForm } from './screens/exercise-form'
 import { Profile } from './screens/profile'
 import { TemplateEditor } from './screens/template-editor'
 import { Templates } from './screens/templates'
+import { WorkoutPage } from './screens/workout'
 import { store } from './store'
 import type { StoreError } from './store/create-store'
 
@@ -37,12 +38,22 @@ const tabs: Record<Route, { label: string; Screen: ComponentType }> = {
 }
 
 // key : passer d'une sous-page à une autre repart d'un état neuf.
-const subPage = (page: Page) =>
-  page.kind === 'exercise' ? (
-    <ExerciseForm key={`${page.id}-${page.forTemplate}`} id={page.id} forTemplate={page.forTemplate} />
-  ) : (
-    <TemplateEditor key={String(page.id)} id={page.id} />
-  )
+function subPage(page: Page) {
+  switch (page.kind) {
+    case 'exercise':
+      return (
+        <ExerciseForm
+          key={`${page.id}-${page.forTemplate}`}
+          id={page.id}
+          forTemplate={page.forTemplate}
+        />
+      )
+    case 'template':
+      return <TemplateEditor key={String(page.id)} id={page.id} />
+    case 'workout':
+      return <WorkoutPage />
+  }
+}
 
 export function App() {
   const { Screen } = tabs[currentRoute.value]

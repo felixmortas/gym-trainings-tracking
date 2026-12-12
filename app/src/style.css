@@ -125,6 +125,76 @@ fieldset {
   margin-top: 0.5rem;
 }
 
+.chrono {
+  margin-right: 1rem;
+  font-size: 1.5rem;
+  font-variant-numeric: tabular-nums;
+}
+
+details {
+  margin-top: 0.5rem;
+}
+
+summary {
+  padding: 0.5rem 0;
+}
+
+.instructions {
+  white-space: pre-line;
+}
+
+/* Tient sur 360 px : seule la colonne du type se rétrécit. */
+.workout-set {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr) 9rem 2.5rem;
+  align-items: center;
+  gap: 0.375rem;
+  margin-top: 0.5rem;
+}
+
+.workout-head {
+  font-size: 0.8rem;
+  text-align: center;
+  color: #9aa3af;
+}
+
+.type {
+  font-size: 0.8rem;
+}
+
+.values {
+  display: flex;
+  gap: 0.375rem;
+}
+
+.values > * {
+  flex: 1;
+  width: 0;
+}
+
+.values input {
+  padding: 0.75rem 0.25rem;
+  text-align: center;
+}
+
+.done {
+  display: grid;
+  place-items: center;
+  align-self: stretch;
+}
+
+.done input {
+  width: 1.5rem;
+  height: 1.5rem;
+  margin: 0;
+  accent-color: #ff7a1a;
+}
+
+button[aria-pressed='true'] {
+  border-color: #ff7a1a;
+  color: #ff7a1a;
+}
+
 h1,
 h3 {
   overflow-wrap: anywhere;

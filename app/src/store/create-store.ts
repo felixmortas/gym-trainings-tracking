@@ -3,9 +3,15 @@ import {
   emptyDocument,
   type AppData,
   type Exercise,
+  type Feeling,
   type Id,
+  type Side,
   type Template,
+  type Values,
+  type Workout,
+  type WorkoutItem,
 } from '../domain/app-data'
+import { isValidValue, workoutFromTemplate } from '../domain/workout'
 import {
   currentVersion,
   migrations as appMigrations,
@@ -26,6 +32,9 @@ export type DeepReadonly<T> = T extends string
 
 export type StoreError = 'unreadable' | 'newer' | 'write'
 export type ValidDocument = Extract<ParsedDocument, { ok: true }>
+
+// Un côté d'une série d'un entraînement. side : 0 (seul ou gauche) ou 1 (droit).
+export type SideRef = { workoutId: Id; itemId: Id; setId: Id; side: number }
 
 // Sans id : création.
 export type ExerciseInput = DeepReadonly<Omit<Exercise, 'id'> & { id?: Id }>
@@ -94,6 +103,36 @@ export function createStore(
     return true
   }
 
+  /** Modifie en direct l'entraînement, en cours ou terminé. Id inconnu : sans effet. */
+  function changeWorkout(workoutId: Id, modify: (workout: Workout) => Workout) {
+    const { current, workouts } = data.peek()
+    if (current?.id === workoutId) change(() => ({ current: modify(current) }))
+    else if (workouts.some((w) => w.id === workoutId))
+      change(() => ({ workouts: workouts.map((w) => (w.id === workoutId ? modify(w) : w)) }))
+  }
+
+  const changeItem = (workoutId: Id, itemId: Id, modify: (item: WorkoutItem) => WorkoutItem) =>
+    changeWorkout(workoutId, (workout) => ({
+      ...workout,
+      items: workout.items.map((item) => (item.id === itemId ? modify(item) : item)),
+    }))
+
+  const changeSide = (
+    { workoutId, itemId, setId, side }: SideRef,
+    modify: (current: Side, exercise: Exercise) => Side,
+  ) =>
+    changeItem(workoutId, itemId, (item) => ({
+      ...item,
+      sets: item.sets.map((set) =>
+        set.id === setId
+          ? {
+              ...set,
+              sides: set.sides.map((s, index) => (index === side ? modify(s, item.exercise) : s)),
+            }
+          : set,
+      ),
+    }))
+
   reload()
 
   return {
@@ -156,6 +195,64 @@ export function createStore(
 
     deleteTemplate(id: Id) {
       change((current) => ({ templates: current.templates.filter((t) => t.id !== id) }))
+    },
+
+    /**
+     * Démarre la séance et retourne l'id de l'entraînement en cours.
+     * S'il y en a déjà un, rien n'est créé : c'est son id qui est retourné.
+     */
+    startWorkout(templateId: Id): Id | undefined {
+      if (readOnly.peek()) return
+      const { current, templates, exercises, profile } = data.peek()
+      if (current) return current.id
+      const template = templates.find((t) => t.id === templateId)
+      if (!template) return
+      const workout = workoutFromTemplate(
+        template,
+        exercises,
+        profile.bodyweightKg,
+        Date.now(),
+        () => crypto.randomUUID(),
+      )
+      change(() => ({ current: workout }))
+      return workout.id
+    },
+
+    setLocation(workoutId: Id, location: string) {
+      changeWorkout(workoutId, (workout) => ({ ...workout, location }))
+    },
+
+    /** null : efface la valeur. Une valeur interdite par la notation est ignorée. */
+    setValue(ref: SideRef, field: keyof Values, value: number | null) {
+      changeSide(ref, (side, exercise) => {
+        if (value !== null && !isValidValue(exercise.notation, field, value)) return side
+        const actual = { ...side.actual }
+        if (value === null) delete actual[field]
+        else actual[field] = value
+        return { ...side, actual }
+      })
+    },
+
+    setDone(ref: SideRef, done: boolean) {
+      changeSide(ref, (side) => ({ ...side, done }))
+    },
+
+    /** Choisir à nouveau le même ressenti l'efface. */
+    toggleFeeling(workoutId: Id, itemId: Id, feeling: Feeling) {
+      changeItem(workoutId, itemId, ({ feeling: previous, ...item }) =>
+        previous === feeling ? item : { ...item, feeling },
+      )
+    },
+
+    finishWorkout(workoutId: Id) {
+      const { current, workouts } = data.peek()
+      if (current?.id !== workoutId) return
+      const finished = { ...current, endedAt: Date.now() }
+      change(() => ({ workouts: [...workouts, finished], current: null }))
+    },
+
+    abandonWorkout(workoutId: Id) {
+      if (data.peek().current?.id === workoutId) change(() => ({ current: null }))
     },
 
     /** Vérifie un fichier à importer, sans rien modifier. */

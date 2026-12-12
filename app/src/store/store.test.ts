@@ -22,8 +22,15 @@ function fakeStorage(initial: Record<string, string> = {}) {
   }
 }
 
-const json = (bodyweightKg: number | null, schemaVersion = 2) =>
-  JSON.stringify({ schemaVersion, profile: { bodyweightKg }, exercises: [], templates: [] })
+const json = (bodyweightKg: number | null, schemaVersion = 3) =>
+  JSON.stringify({
+    schemaVersion,
+    profile: { bodyweightKg },
+    exercises: [],
+    templates: [],
+    workouts: [],
+    current: null,
+  })
 
 const jsonV1 = (bodyweightKg: number) =>
   JSON.stringify({ schemaVersion: 1, profile: { bodyweightKg } })
@@ -55,8 +62,11 @@ test('le poids est enregistré et relu', () => {
 })
 
 test('les champs inconnus sont écartés', () => {
-  const text =
-    '{"schemaVersion":2,"profile":{"bodyweightKg":70,"x":1},"exercises":[],"templates":[],"y":2}'
+  const text = JSON.stringify({
+    ...JSON.parse(json(70)),
+    profile: { bodyweightKg: 70, x: 1 },
+    y: 2,
+  })
   const store = createStore(fakeStorage({ [storageKey]: text }))
   expect(JSON.parse(store.exportText())).toEqual(JSON.parse(json(70)))
 })
@@ -65,13 +75,14 @@ test.each([
   ['{', 'unreadable'],
   ['null', 'unreadable'],
   ['{"schemaVersion":1}', 'unreadable'],
-  ['{"schemaVersion":2,"profile":{"bodyweightKg":70}}', 'unreadable'],
+  ['{"schemaVersion":3,"profile":{"bodyweightKg":70}}', 'unreadable'],
+  ['{"schemaVersion":3,"profile":{"bodyweightKg":70},"exercises":[],"templates":[]}', 'unreadable'],
   ['{"profile":{"bodyweightKg":70}}', 'unreadable'],
   [json(70, 0), 'unreadable'],
   [json(70, 1.5), 'unreadable'],
   ['{"schemaVersion":1,"profile":{"bodyweightKg":0}}', 'unreadable'],
   ['{"schemaVersion":1,"profile":{"bodyweightKg":"72"}}', 'unreadable'],
-  [json(70, 3), 'newer'],
+  [json(70, 4), 'newer'],
 ])('stockage %s : lecture seule, aucune écriture', (text, reason) => {
   const storage = fakeStorage({ [storageKey]: text })
   const store = createStore(storage)
@@ -121,19 +132,19 @@ test('migrations : appliquées dans l’ordre, à partir de la version du docume
   const list = [...migrations, change((kg) => kg + 1), change((kg) => kg * 2)]
   const load = (version: number) =>
     createStore(fakeStorage({ [storageKey]: json(70, version) }), list).data.value
-  expect(load(2).profile.bodyweightKg).toBe(142)
-  expect(load(3).profile.bodyweightKg).toBe(140)
-  expect(load(4).profile.bodyweightKg).toBe(70)
+  expect(load(3).profile.bodyweightKg).toBe(142)
+  expect(load(4).profile.bodyweightKg).toBe(140)
+  expect(load(5).profile.bodyweightKg).toBe(70)
 })
 
 test('document ancien : copié dans la sauvegarde avant la première écriture', () => {
   const storage = fakeStorage({ [storageKey]: json(70) })
   const store = createStore(storage, addNothing)
-  expect(store.data.value.schemaVersion).toBe(3)
+  expect(store.data.value.schemaVersion).toBe(4)
   expect([...storage.items]).toEqual([[storageKey, json(70)]])
   store.setBodyweight(71)
   expect(storage.items.get(backupKey)).toBe(json(70))
-  expect(storage.items.get(storageKey)).toBe(json(71, 3))
+  expect(storage.items.get(storageKey)).toBe(json(71, 4))
 })
 
 test('document ancien : copie refusée, rien n’est écrit', () => {
@@ -160,7 +171,7 @@ test('import d’un fichier ancien : migré, texte d’origine copié', () => {
   const storage = fakeStorage()
   importText(createStore(storage, addNothing), json(65))
   expect(storage.items.get(backupKey)).toBe(json(65))
-  expect(storage.items.get(storageKey)).toBe(json(65, 3))
+  expect(storage.items.get(storageKey)).toBe(json(65, 4))
 })
 
 test('import vérifié mais non confirmé, ou invalide : rien ne change', () => {
@@ -305,6 +316,252 @@ const broken: [string, (document: any) => void][] = [
 
 test.each(broken)('%s : import refusé, lecture seule au chargement', (_, damage) => {
   const { storage, store } = withTemplate()
+  const document = JSON.parse(store.exportText())
+  damage(document)
+  const text = JSON.stringify(document)
+
+  const before = storage.items.get(storageKey)
+  expect(importText(store, text)).toEqual({ ok: false, reason: 'unreadable' })
+  expect(storage.items.get(storageKey)).toBe(before)
+
+  const other = fakeStorage({ [storageKey]: text })
+  expect(createStore(other).error.value).toBe('unreadable')
+  expect([...other.items]).toEqual([[storageKey, text]])
+})
+
+// Document tel qu'écrit par la version 2, en texte littéral.
+const document2 =
+  '{"schemaVersion":2,"profile":{"bodyweightKg":72.5},"exercises":[{"id":"e1","name":"Tractions","muscle":"Dos","notation":"bodyweight_reps","laterality":"bilateral","tempo":{"eccentric":4,"bottom":0,"concentric":2,"top":1},"restSec":90,"equipment":"poids du corps"}],"templates":[{"id":"t1","name":"Dos","items":[{"exerciseId":"e1","setTypes":["warmup","normal"],"tempo":{"eccentric":3,"bottom":0,"concentric":1,"top":0},"restSec":60}]}]}'
+
+const migrated2 = {
+  ...JSON.parse(document2),
+  schemaVersion: 3,
+  workouts: [],
+  current: null,
+}
+
+test('données de l’epic 1 : tout conservé, original copié avant l’écriture en version 3', () => {
+  const storage = fakeStorage({ [storageKey]: document2 })
+  const store = createStore(storage)
+  expect(store.data.value).toEqual(migrated2)
+  expect([...storage.items]).toEqual([[storageKey, document2]])
+  store.setBodyweight(72.5)
+  expect(storage.items.get(backupKey)).toBe(document2)
+  expect(JSON.parse(storage.items.get(storageKey)!)).toEqual(migrated2)
+})
+
+test('export de l’epic 1 importé : migré, original copié ; copie refusée : rien', () => {
+  const storage = fakeStorage()
+  importText(createStore(storage), document2)
+  expect(storage.items.get(backupKey)).toBe(document2)
+  expect(JSON.parse(storage.items.get(storageKey)!)).toEqual(migrated2)
+
+  const refusing = fakeStorage({ [storageKey]: document2 })
+  refusing.refused.add(backupKey)
+  createStore(refusing).startWorkout('t1')
+  expect([...refusing.items]).toEqual([[storageKey, document2]])
+})
+
+const squat: ExerciseInput = { ...press, name: 'Fente', laterality: 'unilateral' }
+
+// Un entraînement démarré, d'une séance à un exercice unilatéral de 4 séries.
+function withWorkout() {
+  const storage = fakeStorage()
+  const store = createStore(storage)
+  store.setBodyweight(70)
+  const exerciseId = store.saveExercise(squat)!
+  const templateId = store.saveTemplate({
+    name: 'Jambes',
+    items: [{ ...item(exerciseId), setTypes: ['warmup', 'normal', 'normal', 'normal'] }],
+  })!
+  const workoutId = store.startWorkout(templateId)!
+  const current = () => store.data.value.current!
+  const ref = (side = 0) => ({
+    workoutId,
+    itemId: current().items[0].id,
+    setId: current().items[0].sets[1].id,
+    side,
+  })
+  const sides = () => current().items[0].sets[1].sides
+  return { storage, store, exerciseId, templateId, workoutId, current, ref, sides }
+}
+
+test('démarrage : 4 séries de 2 côtés, rien de saisi, lieu vide', () => {
+  const { current, workoutId, templateId } = withWorkout()
+  expect(current()).toMatchObject({
+    id: workoutId,
+    templateId,
+    name: 'Jambes',
+    location: '',
+    endedAt: null,
+    bodyweightKg: 70,
+  })
+  const side = { done: false, actual: {} }
+  expect(current().items[0].sets.map((s) => s.sides)).toEqual(Array(4).fill([side, side]))
+})
+
+test('démarrage en double ou d’une séance inconnue : rien n’est créé', () => {
+  const { store, workoutId } = withWorkout()
+  const other = store.saveTemplate({ name: 'Autre', items: [] })!
+  const before = store.data.value.current
+  expect(store.startWorkout(other)).toBe(workoutId)
+  expect(store.data.value.current).toBe(before)
+
+  store.abandonWorkout(workoutId)
+  expect(store.startWorkout('inconnue')).toBeUndefined()
+  expect(store.data.value.current).toBeNull()
+})
+
+test('saisies enregistrées à chaque fois, reprises après relecture du stockage', () => {
+  const { storage, store, workoutId, current, ref, sides } = withWorkout()
+  const itemId = current().items[0].id
+  store.setValue(ref(1), 'kg', 12.5)
+  store.setValue(ref(1), 'reps', 8)
+  store.setDone(ref(1), true)
+  store.setLocation(workoutId, 'Chez moi')
+  store.toggleFeeling(workoutId, itemId, 'hard')
+  expect(sides()).toEqual([
+    { done: false, actual: {} },
+    { done: true, actual: { kg: 12.5, reps: 8 } },
+  ])
+  expect(current().location).toBe('Chez moi')
+  expect(current().items[0].feeling).toBe('hard')
+
+  const reread = createStore(storage)
+  expect(reread.readOnly.value).toBe(false)
+  expect(reread.data.value).toEqual(store.data.value)
+
+  store.setValue(ref(1), 'kg', null)
+  store.setValue(ref(1), 'reps', -1)
+  store.setDone(ref(1), false)
+  store.toggleFeeling(workoutId, itemId, 'ok')
+  expect(sides()[1]).toEqual({ done: false, actual: { reps: 8 } })
+  expect(current().items[0].feeling).toBe('ok')
+  store.toggleFeeling(workoutId, itemId, 'ok')
+  expect('feeling' in current().items[0]).toBe(false)
+})
+
+test('autonomie : exercice, séance et poids modifiés ou supprimés sans effet', () => {
+  const { store, exerciseId, templateId, workoutId } = withWorkout()
+  const check = () => {
+    const before = JSON.stringify([store.data.value.current, store.data.value.workouts])
+    store.saveExercise({ ...squat, id: exerciseId, name: 'Autre', restSec: 1 })
+    store.saveTemplate({ id: templateId, name: 'Autre', items: [] })
+    store.setBodyweight(90)
+    store.deleteExercise(exerciseId)
+    store.deleteTemplate(templateId)
+    expect(JSON.stringify([store.data.value.current, store.data.value.workouts])).toBe(before)
+  }
+  check()
+  store.finishWorkout(workoutId)
+  check()
+  // Séance et exercice disparus : le document reste lisible.
+  expect(store.parse(store.exportText()).ok).toBe(true)
+})
+
+test('terminer : déplacé dans les entraînements, encore modifiable par son id', () => {
+  const { storage, store, workoutId, current, ref } = withWorkout()
+  const side = ref()
+  const running = current()
+  store.finishWorkout('inconnu')
+  expect(store.data.value.current).toBe(running)
+
+  store.finishWorkout(workoutId)
+  expect(store.data.value.current).toBeNull()
+  const [done] = store.data.value.workouts
+  expect(done).toEqual({ ...running, endedAt: expect.any(Number) })
+  expect(done.endedAt).toBeGreaterThanOrEqual(done.startedAt)
+
+  store.setValue(side, 'reps', 10)
+  expect(store.data.value.workouts[0].items[0].sets[1].sides[0].actual).toEqual({ reps: 10 })
+  expect(store.data.value.current).toBeNull()
+  expect(createStore(storage).data.value).toEqual(store.data.value)
+})
+
+test('historique conservé ; une saisie ne touche que sa série et son entraînement', () => {
+  const { storage, store, templateId, workoutId, current, ref } = withWorkout()
+  const first = ref()
+  store.finishWorkout(workoutId)
+  const secondId = store.startWorkout(templateId)!
+  store.finishWorkout(secondId)
+  expect(store.data.value.workouts.map((w) => w.id)).toEqual([workoutId, secondId])
+
+  const [done, other] = store.data.value.workouts
+  store.setValue(first, 'reps', 10)
+  const [edited, untouched] = store.data.value.workouts
+  expect(untouched).toBe(other)
+  expect(edited.items[0].sets.filter((s, i) => s !== done.items[0].sets[i])).toHaveLength(1)
+  expect(edited.items[0].sets[1].sides[1]).toEqual({ done: false, actual: {} })
+  expect(current()).toBeNull()
+  expect(createStore(storage).data.value.workouts).toEqual(store.data.value.workouts)
+})
+
+test('charge assistée et durée : enregistrées puis relues', () => {
+  const storage = fakeStorage()
+  const store = createStore(storage)
+  const items = (['bodyweight_reps', 'duration'] as const).map((notation) =>
+    item(store.saveExercise({ ...press, name: notation, notation })!),
+  )
+  const workoutId = store.startWorkout(store.saveTemplate({ name: 'Dos', items })!)!
+  const ref = (index: number) => {
+    const { id, sets } = store.data.value.current!.items[index]
+    return { workoutId, itemId: id, setId: sets[0].id, side: 0 }
+  }
+  store.setValue(ref(0), 'kg', -10)
+  store.setValue(ref(1), 'durationSec', 45)
+
+  const reread = createStore(storage)
+  expect(reread.readOnly.value).toBe(false)
+  expect(reread.data.value.current!.items.map((i) => i.sets[0].sides[0].actual)).toEqual([
+    { kg: -10 },
+    { durationSec: 45 },
+  ])
+})
+
+test('abandonner : supprimé, rien dans les entraînements', () => {
+  const { storage, store, workoutId, current } = withWorkout()
+  const running = current()
+  store.abandonWorkout('inconnu')
+  expect(store.data.value.current).toBe(running)
+  store.abandonWorkout(workoutId)
+  expect(store.data.value.current).toBeNull()
+  expect(store.data.value.workouts).toEqual([])
+  expect(createStore(storage).data.value.current).toBeNull()
+})
+
+test('lecture seule : démarrer et saisir sans effet', () => {
+  const { storage, store, templateId, workoutId, current, ref } = withWorkout()
+  const side = ref()
+  storage.items.set(storageKey, '{')
+  store.reload()
+  const before = current()
+  expect(store.startWorkout(templateId)).toBeUndefined()
+  store.setValue(side, 'reps', 3)
+  store.setDone(side, true)
+  store.setLocation(workoutId, 'x')
+  store.toggleFeeling(workoutId, before.items[0].id, 'ok')
+  store.finishWorkout(workoutId)
+  store.abandonWorkout(workoutId)
+  expect(current()).toBe(before)
+  expect([...storage.items]).toEqual([[storageKey, '{']])
+})
+
+const brokenWorkouts: [string, (document: any) => void][] = [
+  ['ressenti inconnu', (d) => (d.current.items[0].feeling = 'x')],
+  ['un seul côté en unilatéral', (d) => d.current.items[0].sets[0].sides.pop()],
+  ['id d’entraînement en double', (d) => d.workouts.push({ ...d.current, endedAt: 1 })],
+  ['id d’exercice de l’entraînement en double', (d) => d.current.items.push(d.current.items[0])],
+  ['id de série en double', (d) => d.current.items[0].sets.push(d.current.items[0].sets[0])],
+  ['en cours avec une fin', (d) => (d.current.endedAt = 1)],
+  ['terminé sans fin', (d) => d.workouts.push({ ...d.current, id: 'autre' })],
+  ['charge négative', (d) => (d.current.items[0].sets[0].sides[0].actual.kg = -1)],
+  ['reps non numériques', (d) => (d.current.items[0].sets[0].sides[0].actual.reps = '8')],
+  ['lieu absent', (d) => delete d.current.location],
+  ['poids du corps non numérique', (d) => (d.current.bodyweightKg = '70')],
+]
+
+test.each(brokenWorkouts)('%s : import refusé, lecture seule au chargement', (_, damage) => {
+  const { storage, store } = withWorkout()
   const document = JSON.parse(store.exportText())
   damage(document)
   const text = JSON.stringify(document)

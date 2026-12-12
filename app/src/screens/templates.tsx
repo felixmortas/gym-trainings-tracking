@@ -1,6 +1,7 @@
 import { useState } from 'preact/hooks'
 import { Confirm } from '../components/confirm'
 import { templatesUsing } from '../domain/exercise'
+import { templateHistory } from '../domain/workout'
 import { openPage, pageHref } from '../router'
 import { store } from '../store'
 import { resetDraft } from './template-editor'
@@ -8,13 +9,26 @@ import { resetDraft } from './template-editor'
 type Pending = { kind: 'exercise' | 'template'; id: string }
 
 export function Templates() {
-  const { exercises, templates } = store.data.value
+  const { exercises, templates, workouts, current } = store.data.value
   const readOnly = store.readOnly.value
   const [pending, setPending] = useState<Pending | null>(null)
 
   function editTemplate(id?: string) {
     resetDraft()
     openPage(pageHref.template(id))
+  }
+
+  function start(templateId: string) {
+    if (store.startWorkout(templateId) !== undefined) openPage(pageHref.workout)
+  }
+
+  function history(templateId: string) {
+    const { count, lastStartedAt } = templateHistory(workouts, templateId)
+    const last =
+      lastStartedAt === null
+        ? ''
+        : `, dernière le ${new Date(lastStartedAt).toLocaleDateString('fr-FR')}`
+    return `Réalisée ${count} fois${last}`
   }
 
   const actions = (kind: Pending['kind'], id: string, edit: () => void) => (
@@ -67,6 +81,11 @@ export function Templates() {
   return (
     <>
       <h1>Séances</h1>
+      {current && (
+        <button type="button" class="primary wide" onClick={() => openPage(pageHref.workout)}>
+          Reprendre l’entraînement
+        </button>
+      )}
       <div class="actions">
         <button type="button" class="primary" disabled={readOnly} onClick={() => editTemplate()}>
           Créer une séance
@@ -85,6 +104,15 @@ export function Templates() {
             <div>
               {t.items.length} exercice{t.items.length > 1 ? 's' : ''}
             </div>
+            <div>{history(t.id)}</div>
+            <button
+              type="button"
+              class="primary wide"
+              disabled={readOnly}
+              onClick={() => start(t.id)}
+            >
+              Démarrer
+            </button>
             {actions('template', t.id, () => editTemplate(t.id))}
           </li>
         ))}
