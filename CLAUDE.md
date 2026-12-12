@@ -1,7 +1,20 @@
-Je construis une application de musculation utilisable comme PWA avec Preact, Vite et Typescript.
-L'objectif est de garder une application ultra simple et minimaliste, qui remplit uniquement les fonctions demandées.
-Pour développer l'application, j'utilise BMAD-Method. La spec initiale de l'app est dans `docs/muscu-app-initial-specs.md` et l'architecture est dans `_bmad-output/planning-artifacts/architecture/architecture-epilog-2026-12-12/ARCHITECTURE-SPINE.md`. Les tests de l'application doivent être minimaux, pour assurer le bon fonctionnement sans ralentir le développement à chaque nouvel ajout.
+# Muscu (epilog) — contexte projet
 
-Je développe sur MacOS 13.7 Ventura.
+Application personnelle de musculation, en PWA : Preact + Vite + TypeScript. Minimaliste : uniquement les fonctions demandées. Interface en français. Développement sur macOS 13.7 ; utilisation sur Android 17.
 
-L'app s'utilise sur un téléphone Android 17. Elle doit y rester installable en suivant la procédure du `README.md` : build de production servi depuis le Mac sur `localhost:4173`, `adb reverse`, puis installation depuis Chrome. Pas d'hébergement en ligne ni d'APK.
+## Documents de référence
+- Spec fonctionnelle : `docs/muscu-app-initial-specs.md`
+- Architecture (invariants AD-1 à AD-9) : `_bmad-output/planning-artifacts/architecture/architecture-epilog-2026-12-12/ARCHITECTURE-SPINE.md`. Lire uniquement la section utile à la story.
+- Epics et stories : `_bmad-output/planning-artifacts/epics.md`
+- Statut des stories : `_bmad-output/implementation-artifacts/sprint-status.yaml`
+- Installation sur téléphone : `README.md`
+
+## Règles
+- Tests minimaux : Vitest sur `store/` (règles de modification des données, import, migrations) et sur `domain/` (calculs). Aucun test d'écran.
+- Toutes les données sont dans un seul document `AppData`, stocké dans `localStorage` sous la clé `epilog`. Seul `store/` accède à `localStorage`.
+- Pas d'hébergement en ligne, pas d'APK : la PWA est servie depuis le Mac puis installée depuis Chrome.
+- Ne pas modifier les documents de cadrage pour faire passer une story.
+
+## Git
+- Travail directement sur `main`, sans branche.
+- Message de commit : `feat(<id-story>): <titre>`.
