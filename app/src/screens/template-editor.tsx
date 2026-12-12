@@ -1,5 +1,6 @@
 import { signal } from '@preact/signals'
 import { useState } from 'preact/hooks'
+import { ExercisePicker } from '../components/exercise-picker'
 import { TimingFields } from '../components/timing-fields'
 import type { SetType, TemplateItem } from '../domain/app-data'
 import {
@@ -83,13 +84,9 @@ export function TemplateEditor({ id }: { id: string | null }) {
     return exercise ? [{ item, exercise }] : []
   })
 
-  function chooseExercise(select: HTMLSelectElement) {
-    const value = select.value
-    select.value = ''
-    if (value === 'create') {
-      draft.value = current
-      openPage(pageHref.exerciseForTemplate)
-    } else draft.value = withExercise(current!, value)
+  function createExercise() {
+    draft.value = current
+    openPage(pageHref.exerciseForTemplate)
   }
 
   // Brouillon abandonné : revenir sur la page ne doit pas le rouvrir.
@@ -192,20 +189,12 @@ export function TemplateEditor({ id }: { id: string | null }) {
           ))}
         </ul>
 
-        <label class="field">
-          Ajouter un exercice
-          <select value="" onChange={(e) => chooseExercise(e.currentTarget)}>
-            <option value="" disabled>
-              Choisir…
-            </option>
-            {exercises.map((e) => (
-              <option key={e.id} value={e.id}>
-                {e.name}
-              </option>
-            ))}
-            <option value="create">Créer un exercice</option>
-          </select>
-        </label>
+        <ExercisePicker
+          onChoose={(exerciseId) => {
+            draft.value = withExercise(current, exerciseId)
+          }}
+          onCreate={createExercise}
+        />
       </fieldset>
       {incomplete && (
         <p class="error" role="alert">

@@ -41,13 +41,7 @@ const tabs: Record<Route, { label: string; Screen: ComponentType }> = {
 function subPage(page: Page) {
   switch (page.kind) {
     case 'exercise':
-      return (
-        <ExerciseForm
-          key={`${page.id}-${page.forTemplate}`}
-          id={page.id}
-          forTemplate={page.forTemplate}
-        />
-      )
+      return <ExerciseForm key={`${page.id}-${page.addTo}`} id={page.id} addTo={page.addTo} />
     case 'template':
       return <TemplateEditor key={String(page.id)} id={page.id} />
     case 'workout':

@@ -1,9 +1,23 @@
 import { useEffect, useState } from 'preact/hooks'
 import { ChoiceField, fromChoice, toChoice } from '../components/choice-field'
 import { Confirm } from '../components/confirm'
-import type { Exercise, Feeling, Values, Workout, WorkoutItem } from '../domain/app-data'
+import { ExercisePicker } from '../components/exercise-picker'
+import { TimingFields } from '../components/timing-fields'
+import type {
+  Exercise,
+  Feeling,
+  SetType,
+  Values,
+  Workout,
+  WorkoutItem,
+} from '../domain/app-data'
 import { formatDecimal } from '../domain/decimal'
-import { setTypeLabels } from '../domain/exercise'
+import {
+  setTypeLabels,
+  tempoPhases,
+  timingFrom,
+  timingText,
+} from '../domain/exercise'
 import {
   feelingLabels,
   formatElapsed,
@@ -13,7 +27,7 @@ import {
   valueFields,
   valueLabels,
 } from '../domain/workout'
-import { closePage, isLeaving } from '../router'
+import { closePage, isLeaving, openPage, pageHref } from '../router'
 import { store } from '../store'
 import type { DeepReadonly, SideRef } from '../store/create-store'
 
@@ -91,58 +105,119 @@ function Details({ exercise }: { exercise: DeepReadonly<Exercise> }) {
   )
 }
 
-function Item({ workoutId, item }: { workoutId: string; item: DeepReadonly<WorkoutItem> }) {
+function Timing({ workoutId, item }: { workoutId: string; item: DeepReadonly<WorkoutItem> }) {
+  const { tempo, restSec } = item.exercise
+  // Un champ laissé vide reprend la valeur qu'il avait à l'ouverture de la page.
+  const [initial] = useState(() => ({ tempo, restSec }))
+  const [text, setText] = useState(() => timingText(initial))
+  const stored = timingText({ tempo, restSec })
+  // La saisie reste affichée tant qu'elle correspond à ce qui est enregistré.
+  const typed = timingText(timingFrom(text, initial))
+  const shown = JSON.stringify(typed) === JSON.stringify(stored) ? text : stored
+
+  return (
+    <details>
+      <summary>
+        Tempo {tempoPhases.map((phase) => stored.tempo[phase]).join('-')} · Repos {stored.restSec} s
+      </summary>
+      <TimingFields
+        value={shown}
+        fallback={timingText(initial)}
+        onChange={(value) => {
+          setText(value)
+          store.setTiming(workoutId, item.id, timingFrom(value, initial))
+        }}
+      />
+    </details>
+  )
+}
+
+type ItemProps = {
+  workoutId: string
+  item: DeepReadonly<WorkoutItem>
+  first: boolean
+  last: boolean
+}
+
+function Item({ workoutId, item, first, last }: ItemProps) {
   const { exercise } = item
   const fields = valueFields[exercise.notation]
   return (
     <li>
       <h3>{exercise.name}</h3>
       <Details exercise={exercise} />
-      <div class="workout-set workout-head" aria-hidden="true">
-        <span />
-        <span>Type</span>
-        <span class="values">
-          {fields.map((field) => (
-            <span key={field}>{valueLabels[field]}</span>
-          ))}
-        </span>
-        <span>Fait</span>
-      </div>
-      {item.sets.map((set, index) =>
-        set.sides.map((side, sideIndex) => {
-          const ref = { workoutId, itemId: item.id, setId: set.id, side: sideIndex }
-          const sideLabel = set.sides.length > 1 ? sideLabels[sideIndex] : ''
-          const name = `Série ${index + 1} ${sideLabel}`.trim()
-          return (
-            <div key={`${set.id}-${sideIndex}`} class="workout-set">
-              <span>
-                {index + 1} {sideLabel}
-              </span>
-              <span class="type">{setTypeLabels[set.type]}</span>
-              <span class="values">
-                {fields.map((field) => (
-                  <ValueInput
-                    key={field}
-                    side={ref}
-                    notation={exercise.notation}
-                    field={field}
-                    value={side.actual[field]}
-                    label={`${name} : ${valueLabels[field]}`}
-                  />
-                ))}
-              </span>
-              <label class="done">
-                <input
-                  type="checkbox"
-                  aria-label={`${name} : réalisé`}
-                  checked={side.done}
-                  onChange={(e) => store.setDone(ref, e.currentTarget.checked)}
-                />
-              </label>
-            </div>
-          )
-        }),
+      <Timing workoutId={workoutId} item={item} />
+      {item.sets.length > 0 && (
+        <div class="workout-set workout-head" aria-hidden="true">
+          <span />
+          <span class="values">
+            {fields.map((field) => (
+              <span key={field}>{valueLabels[field]}</span>
+            ))}
+          </span>
+          <span>Fait</span>
+        </div>
       )}
+      {item.sets.map((set, index) => (
+        <div key={set.id}>
+          <div class="set">
+            <span>Série {index + 1}</span>
+            <select
+              aria-label={`Type de la série ${index + 1}`}
+              value={set.type}
+              onChange={(e) =>
+                store.setSetType(workoutId, item.id, set.id, e.currentTarget.value as SetType)
+              }
+            >
+              {Object.entries(setTypeLabels).map(([type, label]) => (
+                <option key={type} value={type}>
+                  {label}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              aria-label={`Retirer la série ${index + 1}`}
+              onClick={() => store.removeSet(workoutId, item.id, set.id)}
+            >
+              ×
+            </button>
+          </div>
+          {set.sides.map((side, sideIndex) => {
+            const ref = { workoutId, itemId: item.id, setId: set.id, side: sideIndex }
+            const sideLabel = set.sides.length > 1 ? sideLabels[sideIndex] : ''
+            const name = `Série ${index + 1} ${sideLabel}`.trim()
+            return (
+              <div key={sideIndex} class="workout-set">
+                <span>{sideLabel}</span>
+                <span class="values">
+                  {fields.map((field) => (
+                    <ValueInput
+                      key={field}
+                      side={ref}
+                      notation={exercise.notation}
+                      field={field}
+                      value={side.actual[field]}
+                      label={`${name} : ${valueLabels[field]}`}
+                    />
+                  ))}
+                </span>
+                <label class="done">
+                  <input
+                    type="checkbox"
+                    aria-label={`${name} : réalisé`}
+                    checked={side.done}
+                    onChange={(e) => store.setDone(ref, e.currentTarget.checked)}
+                  />
+                </label>
+              </div>
+            )
+          })}
+        </div>
+      ))}
+      <button type="button" class="wide" onClick={() => store.addSet(workoutId, item.id)}>
+        Ajouter une série
+      </button>
       <div class="actions" role="group" aria-label="Ressenti">
         {(Object.keys(feelingLabels) as Feeling[]).map((feeling) => (
           <button
@@ -154,6 +229,25 @@ function Item({ workoutId, item }: { workoutId: string; item: DeepReadonly<Worko
             {feelingLabels[feeling]}
           </button>
         ))}
+      </div>
+      <div class="actions item-actions">
+        <button
+          type="button"
+          disabled={first}
+          onClick={() => store.moveExercise(workoutId, item.id, -1)}
+        >
+          Monter
+        </button>
+        <button
+          type="button"
+          disabled={last}
+          onClick={() => store.moveExercise(workoutId, item.id, 1)}
+        >
+          Descendre
+        </button>
+        <button type="button" onClick={() => store.removeExercise(workoutId, item.id)}>
+          Retirer l’exercice
+        </button>
       </div>
     </li>
   )
@@ -179,10 +273,20 @@ function Running({ workout }: { workout: DeepReadonly<Workout> }) {
       <fieldset disabled={readOnly}>
         <Location workoutId={workout.id} location={workout.location} />
         <ul class="list">
-          {workout.items.map((item) => (
-            <Item key={item.id} workoutId={workout.id} item={item} />
+          {workout.items.map((item, index) => (
+            <Item
+              key={item.id}
+              workoutId={workout.id}
+              item={item}
+              first={index === 0}
+              last={index === workout.items.length - 1}
+            />
           ))}
         </ul>
+        <ExercisePicker
+          onChoose={(exerciseId) => store.addExercise(workout.id, exerciseId)}
+          onCreate={() => openPage(pageHref.exerciseForWorkout)}
+        />
       </fieldset>
       <div class="actions">
         <button type="button" disabled={readOnly} onClick={() => setAbandoning(true)}>
@@ -208,7 +312,8 @@ function Running({ workout }: { workout: DeepReadonly<Workout> }) {
   )
 }
 
-// Ne lit que l'entraînement : ni les exercices, ni les séances, ni le profil.
+// L'affichage ne lit que l'entraînement : ni les séances, ni le profil. Les exercices ne
+// servent qu'à la liste « Ajouter un exercice ».
 export function WorkoutPage() {
   const workout = store.data.value.current
   if (workout) return <Running key={workout.id} workout={workout} />

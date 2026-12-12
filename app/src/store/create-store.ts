@@ -5,13 +5,16 @@ import {
   type Exercise,
   type Feeling,
   type Id,
+  type SetType,
   type Side,
+  type Tempo,
   type Template,
   type Values,
   type Workout,
   type WorkoutItem,
 } from '../domain/app-data'
-import { isValidValue, workoutFromTemplate } from '../domain/workout'
+import { templateItemFor, tempoPhases } from '../domain/exercise'
+import { emptySet, isValidValue, workoutFromTemplate, workoutItem } from '../domain/workout'
 import {
   currentVersion,
   migrations as appMigrations,
@@ -117,6 +120,8 @@ export function createStore(
       items: workout.items.map((item) => (item.id === itemId ? modify(item) : item)),
     }))
 
+  const newId = () => crypto.randomUUID()
+
   const changeSide = (
     { workoutId, itemId, setId, side }: SideRef,
     modify: (current: Side, exercise: Exercise) => Side,
@@ -212,7 +217,7 @@ export function createStore(
         exercises,
         profile.bodyweightKg,
         Date.now(),
-        () => crypto.randomUUID(),
+        newId,
       )
       change(() => ({ current: workout }))
       return workout.id
@@ -242,6 +247,65 @@ export function createStore(
       changeItem(workoutId, itemId, ({ feeling: previous, ...item }) =>
         previous === feeling ? item : { ...item, feeling },
       )
+    },
+
+    /** Ajoute l'exercice en dernier, avec 3 séries normales. Exercice inconnu : sans effet. */
+    addExercise(workoutId: Id, exerciseId: Id) {
+      const exercise = data.peek().exercises.find((e) => e.id === exerciseId)
+      if (!exercise) return
+      const added = workoutItem(exercise, templateItemFor(exercise), newId)
+      changeWorkout(workoutId, (workout) => ({ ...workout, items: [...workout.items, added] }))
+    },
+
+    removeExercise(workoutId: Id, itemId: Id) {
+      changeWorkout(workoutId, (workout) => ({
+        ...workout,
+        items: workout.items.filter((item) => item.id !== itemId),
+      }))
+    },
+
+    /** Monte (-1) ou descend (1) d'un rang. Au bout de la liste : sans effet. */
+    moveExercise(workoutId: Id, itemId: Id, offset: -1 | 1) {
+      changeWorkout(workoutId, (workout) => {
+        const from = workout.items.findIndex((item) => item.id === itemId)
+        const to = from + offset
+        if (from < 0 || to < 0 || to >= workout.items.length) return workout
+        const items = [...workout.items]
+        items[from] = workout.items[to]
+        items[to] = workout.items[from]
+        return { ...workout, items }
+      })
+    },
+
+    addSet(workoutId: Id, itemId: Id) {
+      changeItem(workoutId, itemId, (item) => ({
+        ...item,
+        sets: [...item.sets, emptySet('normal', item.exercise.laterality, newId)],
+      }))
+    },
+
+    removeSet(workoutId: Id, itemId: Id, setId: Id) {
+      changeItem(workoutId, itemId, (item) => ({
+        ...item,
+        sets: item.sets.filter((set) => set.id !== setId),
+      }))
+    },
+
+    setSetType(workoutId: Id, itemId: Id, setId: Id, type: SetType) {
+      changeItem(workoutId, itemId, (item) => ({
+        ...item,
+        sets: item.sets.map((set) => (set.id === setId ? { ...set, type } : set)),
+      }))
+    },
+
+    /** Tempo et repos de cet entraînement seulement. Une durée négative est ignorée. */
+    setTiming(workoutId: Id, itemId: Id, { tempo, restSec }: { tempo: Tempo; restSec: number }) {
+      const durations = [restSec, ...tempoPhases.map((phase) => tempo[phase])]
+      if (!durations.every((value) => Number.isFinite(value) && value >= 0)) return
+      changeItem(workoutId, itemId, (item) => ({
+        ...item,
+        exercise: { ...item.exercise, tempo: { ...tempo }, restSec },
+      }))
     },
 
     finishWorkout(workoutId: Id) {

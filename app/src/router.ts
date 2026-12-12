@@ -7,7 +7,8 @@ export const hrefFor = (route: Route) => `#/${route}`
 
 // Sous-pages de Séances. id null : création.
 export type Page =
-  | { kind: 'exercise'; id: string | null; forTemplate: boolean }
+  // addTo : l'exercice créé est ajouté à la séance en saisie ou à l'entraînement.
+  | { kind: 'exercise'; id: string | null; addTo: 'template' | 'workout' | null }
   | { kind: 'template'; id: string | null }
   | { kind: 'workout' }
 
@@ -15,19 +16,23 @@ export const pageHref = {
   exercise: (id?: string) => `#/templates/exercise${id ? `/${id}` : ''}`,
   // Exercice créé depuis une séance en cours de saisie.
   exerciseForTemplate: '#/templates/exercise-for-template',
+  // Exercice créé pendant l'entraînement.
+  exerciseForWorkout: '#/templates/exercise-for-workout',
   template: (id?: string) => `#/templates/template${id ? `/${id}` : ''}`,
   // L'entraînement en cours.
   workout: '#/templates/workout',
 }
 
 function readPage(hash: string): Page | null {
-  if (hash === pageHref.exerciseForTemplate) return { kind: 'exercise', id: null, forTemplate: true }
+  if (hash === pageHref.exerciseForTemplate)
+    return { kind: 'exercise', id: null, addTo: 'template' }
+  if (hash === pageHref.exerciseForWorkout) return { kind: 'exercise', id: null, addTo: 'workout' }
   if (hash === pageHref.workout) return { kind: 'workout' }
   const match = /^#\/templates\/(exercise|template)(?:\/([^/]+))?$/.exec(hash)
   if (!match) return null
   const id = match[2] ?? null
   return match[1] === 'exercise'
-    ? { kind: 'exercise', id, forTemplate: false }
+    ? { kind: 'exercise', id, addTo: null }
     : { kind: 'template', id }
 }
 

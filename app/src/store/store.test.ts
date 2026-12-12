@@ -574,3 +574,147 @@ test.each(brokenWorkouts)('%s : import refusé, lecture seule au chargement', (_
   expect(createStore(other).error.value).toBe('unreadable')
   expect([...other.items]).toEqual([[storageKey, text]])
 })
+
+// Ce que la séance et les exercices contiennent : un entraînement n'y touche jamais.
+const library = (store: ReturnType<typeof createStore>) =>
+  JSON.stringify([store.data.value.templates, store.data.value.exercises])
+
+const emptySide = { done: false, actual: {} }
+
+test('ajouter un exercice : en dernier, 3 séries normales, son tempo et son repos', () => {
+  const { storage, store, workoutId, current } = withWorkout()
+  const tempo = { eccentric: 2, bottom: 1, concentric: 1, top: 0 }
+  const addedId = store.saveExercise({ ...press, tempo, restSec: 45 })!
+  const before = library(store)
+  store.addExercise(workoutId, addedId)
+
+  const added = current().items[1]
+  expect(added.exercise).toMatchObject({ id: addedId, tempo, restSec: 45 })
+  expect(added.sets.map((s) => [s.type, s.sides])).toEqual(Array(3).fill(['normal', [emptySide]]))
+  expect(library(store)).toBe(before)
+  expect(createStore(storage).data.value).toEqual(store.data.value)
+
+  const unchanged = store.data.value
+  store.addExercise(workoutId, 'inconnu')
+  store.addExercise('inconnu', addedId)
+  expect(store.data.value).toBe(unchanged)
+})
+
+test('séries : ajoutée vide à 2 côtés, retirée avec ses saisies, jusqu’à la dernière', () => {
+  const { storage, store, workoutId, current, ref } = withWorkout()
+  const itemId = current().items[0].id
+  const before = library(store)
+  store.addSet(workoutId, itemId)
+  const added = current().items[0].sets.at(-1)!
+  expect(current().items[0].sets).toHaveLength(5)
+  expect(added).toMatchObject({ type: 'normal', sides: [emptySide, emptySide] })
+
+  store.setValue(ref(1), 'reps', 8)
+  store.setDone(ref(1), true)
+  const kept = current().items[0].sets[1]
+  store.removeSet(workoutId, itemId, added.id)
+  store.removeSet(workoutId, itemId, current().items[0].sets[0].id)
+  store.removeSet(workoutId, itemId, 'inconnue')
+  expect(current().items[0].sets).toHaveLength(3)
+  expect(current().items[0].sets[0]).toBe(kept)
+
+  for (const set of current().items[0].sets) store.removeSet(workoutId, itemId, set.id)
+  expect(current().items[0].sets).toEqual([])
+  expect(library(store)).toBe(before)
+  expect(createStore(storage).data.value).toEqual(store.data.value)
+})
+
+// Les côtés suivent la copie : une série en trop d'un côté rendrait le document illisible.
+test('latéralité : celle de l’exercice à l’ajout, puis celle de la copie', () => {
+  const { storage, store, exerciseId, workoutId, current } = withWorkout()
+  const pressId = store.saveExercise(press)!
+  store.addExercise(workoutId, pressId)
+  store.addExercise(workoutId, exerciseId)
+  const [, bilateral, unilateral] = current().items
+  expect(unilateral.sets.map((s) => s.sides.length)).toEqual([2, 2, 2])
+
+  store.saveExercise({ ...press, id: pressId, laterality: 'unilateral' })
+  store.addSet(workoutId, bilateral.id)
+  expect(current().items[1].sets.map((s) => s.sides.length)).toEqual([1, 1, 1, 1])
+  expect(createStore(storage).data.value).toEqual(store.data.value)
+})
+
+test('déplacer : saisies et ressenti suivent ; au bout de la liste, sans effet', () => {
+  const { storage, store, exerciseId, workoutId, current, ref } = withWorkout()
+  store.addExercise(workoutId, exerciseId)
+  store.setValue(ref(), 'reps', 8)
+  store.toggleFeeling(workoutId, current().items[0].id, 'hard')
+  const [first, second] = current().items
+  const before = library(store)
+
+  store.moveExercise(workoutId, first.id, -1)
+  store.moveExercise(workoutId, second.id, 1)
+  store.moveExercise(workoutId, 'inconnu', 1)
+  expect(current().items).toEqual([first, second])
+
+  store.moveExercise(workoutId, first.id, 1)
+  expect(current().items).toEqual([second, first])
+  expect(createStore(storage).data.value).toEqual(store.data.value)
+  store.moveExercise(workoutId, first.id, -1)
+  expect(current().items).toEqual([first, second])
+
+  store.removeExercise(workoutId, first.id)
+  expect(current().items).toEqual([second])
+  expect(library(store)).toBe(before)
+  expect(createStore(storage).data.value).toEqual(store.data.value)
+})
+
+test('type, tempo, repos : seul l’entraînement change, le suivant reprend la séance', () => {
+  const { storage, store, templateId, workoutId, current, ref } = withWorkout()
+  const { itemId, setId } = ref()
+  const initial = current().items[0].exercise
+  const tempo = { eccentric: 1.5, bottom: 1, concentric: 1, top: 0 }
+  const before = library(store)
+  store.setSetType(workoutId, itemId, setId, 'drop')
+  store.setTiming(workoutId, itemId, { tempo, restSec: 30 })
+  store.setTiming(workoutId, itemId, { tempo, restSec: -1 })
+  store.setTiming(workoutId, itemId, { tempo: { ...tempo, top: NaN }, restSec: 5 })
+  expect(current().items[0].sets.map((s) => s.type)).toEqual(['warmup', 'drop', 'normal', 'normal'])
+  expect(current().items[0].exercise).toEqual({ ...initial, tempo, restSec: 30 })
+  expect(library(store)).toBe(before)
+  expect(createStore(storage).data.value).toEqual(store.data.value)
+
+  store.finishWorkout(workoutId)
+  store.startWorkout(templateId)
+  expect(current().items[0].exercise).toEqual(initial)
+  expect(current().items[0].sets.map((s) => s.type)).toEqual([
+    'warmup',
+    'normal',
+    'normal',
+    'normal',
+  ])
+})
+
+test('un entraînement terminé se modifie par son id, sans toucher à celui en cours', () => {
+  const { store, exerciseId, templateId, workoutId } = withWorkout()
+  store.finishWorkout(workoutId)
+  store.startWorkout(templateId)
+  const running = store.data.value.current
+  store.addExercise(workoutId, exerciseId)
+  store.addSet(workoutId, store.data.value.workouts[0].items[0].id)
+  expect(store.data.value.workouts[0].items.map((i) => i.sets.length)).toEqual([5, 3])
+  expect(store.data.value.current).toBe(running)
+})
+
+test('lecture seule : adapter un entraînement sans effet', () => {
+  const { storage, store, exerciseId, workoutId, current, ref } = withWorkout()
+  store.addExercise(workoutId, exerciseId)
+  const { itemId, setId } = ref()
+  storage.items.set(storageKey, '{')
+  store.reload()
+  const before = current()
+  store.addExercise(workoutId, exerciseId)
+  store.removeExercise(workoutId, itemId)
+  store.moveExercise(workoutId, itemId, 1)
+  store.addSet(workoutId, itemId)
+  store.removeSet(workoutId, itemId, setId)
+  store.setSetType(workoutId, itemId, setId, 'drop')
+  store.setTiming(workoutId, itemId, { tempo: before.items[0].exercise.tempo, restSec: 1 })
+  expect(current()).toBe(before)
+  expect([...storage.items]).toEqual([[storageKey, '{']])
+})

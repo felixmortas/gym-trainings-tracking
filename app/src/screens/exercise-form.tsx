@@ -14,7 +14,7 @@ import {
   timingFrom,
   timingText,
 } from '../domain/exercise'
-import { closePage, isLeaving } from '../router'
+import { closePage, isLeaving, type Page } from '../router'
 import { store } from '../store'
 import { addToDraft } from './template-editor'
 
@@ -38,7 +38,7 @@ function LabelledSelect<T extends string>(props: {
   )
 }
 
-export function ExerciseForm({ id, forTemplate }: { id: string | null; forTemplate: boolean }) {
+export function ExerciseForm({ id, addTo }: Omit<Extract<Page, { kind: 'exercise' }>, 'kind'>) {
   const [exercise] = useState(() => store.data.peek().exercises.find((e) => e.id === id))
   const [name, setName] = useState(exercise?.name ?? '')
   const [muscle, setMuscle] = useState<Muscle | ''>(exercise?.muscle ?? '')
@@ -69,7 +69,9 @@ export function ExerciseForm({ id, forTemplate }: { id: string | null; forTempla
       ...timingFrom(timing, defaultTiming),
     })
     if (savedId === undefined) return
-    if (forTemplate) addToDraft(savedId)
+    if (addTo === 'template') addToDraft(savedId)
+    const running = store.data.peek().current
+    if (addTo === 'workout' && running) store.addExercise(running.id, savedId)
     closePage()
   }
 

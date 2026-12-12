@@ -1,4 +1,14 @@
-import type { Exercise, Id, Template, Values, Workout } from './app-data'
+import type {
+  Exercise,
+  Id,
+  SetType,
+  Template,
+  TemplateItem,
+  Values,
+  Workout,
+  WorkoutItem,
+  WorkoutSet,
+} from './app-data'
 
 export const locations = ['Fitnesspark Chelles', 'Fitnesspark Neuilly-Plaisance'] as const
 
@@ -58,6 +68,30 @@ export function readValue(
   return isValidValue(notation, field, value) ? value || 0 : null
 }
 
+/** Série vide, à deux côtés si l'exercice est unilatéral. */
+export const emptySet = (
+  type: SetType,
+  laterality: Exercise['laterality'],
+  newId: () => Id,
+): WorkoutSet => ({
+  id: newId(),
+  type,
+  sides: Array.from({ length: sideCount(laterality) }, () => ({ done: false, actual: {} })),
+})
+
+/** Ligne d'entraînement : copie de l'exercice, avec les séries, le tempo et le repos voulus. */
+export function workoutItem(
+  exercise: Exercise,
+  { setTypes, tempo, restSec }: Omit<TemplateItem, 'exerciseId'>,
+  newId: () => Id,
+): WorkoutItem {
+  return {
+    id: newId(),
+    exercise: { ...exercise, tempo: { ...tempo }, restSec },
+    sets: setTypes.map((type) => emptySet(type, exercise.laterality, newId)),
+  }
+}
+
 /**
  * Entraînement neuf, autonome : copie le nom de la séance, ses exercices (avec le tempo et le
  * repos de la séance) et le poids du corps.
@@ -79,19 +113,7 @@ export function workoutFromTemplate(
     bodyweightKg,
     items: template.items.flatMap((item) => {
       const exercise = exercises.find((e) => e.id === item.exerciseId)
-      if (!exercise) return []
-      return {
-        id: newId(),
-        exercise: { ...exercise, tempo: { ...item.tempo }, restSec: item.restSec },
-        sets: item.setTypes.map((type) => ({
-          id: newId(),
-          type,
-          sides: Array.from({ length: sideCount(exercise.laterality) }, () => ({
-            done: false,
-            actual: {},
-          })),
-        })),
-      }
+      return exercise ? [workoutItem(exercise, item, newId)] : []
     }),
   }
 }
