@@ -1,8 +1,10 @@
 import type { ComponentType } from 'preact'
 import { downloadJson } from './components/download'
-import { currentRoute, hrefFor, routes, type Route } from './router'
+import { currentPage, currentRoute, hrefFor, routes, type Page, type Route } from './router'
 import { Activities } from './screens/activities'
+import { ExerciseForm } from './screens/exercise-form'
 import { Profile } from './screens/profile'
+import { TemplateEditor } from './screens/template-editor'
 import { Templates } from './screens/templates'
 import { store } from './store'
 import type { StoreError } from './store/create-store'
@@ -34,13 +36,22 @@ const tabs: Record<Route, { label: string; Screen: ComponentType }> = {
   profile: { label: 'Profil', Screen: Profile },
 }
 
+// key : passer d'une sous-page à une autre repart d'un état neuf.
+const subPage = (page: Page) =>
+  page.kind === 'exercise' ? (
+    <ExerciseForm key={`${page.id}-${page.forTemplate}`} id={page.id} forTemplate={page.forTemplate} />
+  ) : (
+    <TemplateEditor key={String(page.id)} id={page.id} />
+  )
+
 export function App() {
   const { Screen } = tabs[currentRoute.value]
+  const page = currentPage.value
   return (
     <>
       <main>
         <ErrorBanner />
-        <Screen />
+        {page ? subPage(page) : <Screen />}
       </main>
       <nav class="tabs">
         {routes.map((route) => (

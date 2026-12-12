@@ -1,7 +1,8 @@
+import type { ComponentChildren } from 'preact'
 import { useLayoutEffect, useRef } from 'preact/hooks'
 
 type Props = {
-  message: string
+  message: ComponentChildren
   confirmLabel: string
   onConfirm: () => void
   onCancel: () => void
@@ -14,7 +15,7 @@ export function Confirm({ message, confirmLabel, onConfirm, onCancel }: Props) {
 
   return (
     <dialog ref={dialog} onClose={onCancel}>
-      <p>{message}</p>
+      {typeof message === 'string' ? <p>{message}</p> : message}
       <div class="actions">
         <button type="button" onClick={onCancel}>
           Annuler
