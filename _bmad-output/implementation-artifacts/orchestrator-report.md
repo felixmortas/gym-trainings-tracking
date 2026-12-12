@@ -14,3 +14,9 @@
 - Difficulté : aucun téléphone branché. Installation, ouverture hors ligne, bouton retour Android et mise à jour selon le `README.md` restent à vérifier à la main.
 - Difficulté : le message du commit `b745cf9` ne suit pas le format `feat(<id-story>): <titre>` de CLAUDE.md. Décision : ne pas réécrire l'historique ; le commit de clôture suit le format.
 - À savoir : `npm audit` signale 9 vulnérabilités modérées dans l'outillage de build.
+
+### 1-2-enregistrer-mon-poids-et-sauvegarder-mes-données
+- Statut : `done`. `npm test` (24 tests) et `npm run build` passent (commit `1e7da96`). `--passWithNoTests` a été retiré.
+- Difficulté : le sous-agent a rendu un point d'étape avant d'avoir fini (son implémentation tournait encore). Décision : attendre, sans rien relancer ; il a ensuite terminé la story.
+- À vérifier sur le téléphone : clavier décimal, export vers les téléchargements, choix du fichier à l'import, bouton retour sur la confirmation, stockage persistant (non accordé en Chrome headless).
+- Limites connues : après un échec d'écriture, un enregistrement d'une autre fenêtre remplace la modification non sauvegardée ; à partir de la première migration (story 1.3), importer un fichier d'ancien format remplacera `epilog.backup` par le texte de ce fichier.
