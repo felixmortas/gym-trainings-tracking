@@ -30,7 +30,7 @@ FR7: Un exercice unilatéral affiche une série par côté (4 séries = 8 lignes
 FR8: Le prévisionnel vient de la dernière réalisation de l'exercice, quels que soient la séance et le lieu.
 FR9: Saisir un « estimé pour le futur » par série, replié par défaut, pré-rempli depuis le réel ; il devient le prévisionnel suivant.
 FR10: Cocher une série lance le minuteur de pause, fixé en haut de l'écran, qui clignote en vert à 0.
-FR11: Pendant l'entraînement : ajouter un exercice, le supprimer, changer son ordre, ajouter une série, supprimer une série (les 2 côtés pour un unilatéral), noter le ressenti (facile, OK, difficile). La séance enregistrée n'est pas modifiée.
+FR11: Pendant l'entraînement : ajouter un exercice, le supprimer, changer son ordre, ajouter une série, supprimer une série (les 2 côtés pour un unilatéral), changer le type d'une série, modifier tempo et repos, noter le ressenti (facile, OK, difficile). La séance enregistrée n'est pas modifiée.
 FR12: Terminer l'entraînement (ouvre le compte-rendu) ou l'abandonner.
 FR13: L'entraînement en cours est sauvegardé en continu et reprend à la réouverture.
 
@@ -81,7 +81,7 @@ Hors périmètre : supersets, comptes et synchro, catalogue d'exercices fourni, 
 
 ### UX Design Requirements
 
-Aucun document UX. Mise en page et ergonomie décidées au fil des stories.
+Aucun document UX. Mise en page et ergonomie libres au développement (simple et lisible sur téléphone), corrigées après essai.
 
 ### FR Coverage Map
 
@@ -250,7 +250,7 @@ afin de les démarrer rapidement à la salle.
 **Given** une nouvelle séance
 **When** j'ajoute un exercice
 **Then** il reprend son tempo et son repos, avec 3 séries normales
-**And** je peux ajouter ou retirer des séries, choisir leur type, modifier tempo et repos, et retirer l'exercice
+**And** je peux ajouter des séries, retirer celle de mon choix, choisir leur type, modifier tempo et repos, et retirer l'exercice
 
 **Given** une séance en cours de saisie
 **When** je choisis « créer un exercice » et l'enregistre
@@ -270,7 +270,7 @@ afin de les démarrer rapidement à la salle.
 
 L'utilisateur fait un entraînement complet, de « démarrer » à « terminer », avec prévisionnel, minuteur et reprise après fermeture, puis lit son compte-rendu.
 
-### Story 2.1: Faire un entraînement
+### Story 2.1: Démarrer et noter un entraînement
 
 En tant qu'utilisateur,
 je veux démarrer une séance et noter mes séries,
@@ -298,10 +298,6 @@ afin de garder une trace de ce que j'ai fait.
 **Then** tout est enregistré en continu
 **And** je peux afficher ou masquer les instructions, l'équipement et la marque
 
-**Given** un entraînement en cours
-**When** j'ajoute, supprime ou déplace un exercice, ou ajoute ou supprime une série
-**Then** la séance enregistrée ne change pas
-
 **Given** l'app fermée en plein entraînement
 **When** je la rouvre
 **Then** je retrouve mes saisies et le chronomètre juste
@@ -318,7 +314,50 @@ afin de garder une trace de ce que j'ai fait.
 **When** je le termine, ou l'abandonne après confirmation
 **Then** il est conservé dans l'historique, ou supprimé
 
-### Story 2.2: Prévisionnel et minuteur
+### Story 2.2: Adapter un entraînement en cours
+
+En tant qu'utilisateur,
+je veux ajouter, retirer ou déplacer des exercices et des séries,
+afin d'ajuster mon entraînement sur place.
+
+**Exigences :** FR11
+
+**Acceptance Criteria:**
+
+**Given** un entraînement en cours
+**When** j'ajoute un exercice
+**Then** il arrive avec 3 séries normales, et le tempo et le repos de l'exercice
+
+**Given** un exercice de l'entraînement
+**When** j'ajoute une série
+**Then** elle est de type « normale », avec une ligne par côté si l'exercice est unilatéral
+
+**Given** un exercice de l'entraînement
+**When** je supprime la série de mon choix
+**Then** elle disparaît, avec ses 2 côtés si l'exercice est unilatéral
+
+**Given** un exercice de l'entraînement
+**When** je change le type d'une série, le tempo ou le repos
+**Then** le changement ne vaut que pour cet entraînement
+**And** la fois suivante, le tempo et le repos viennent de la séance
+
+**Given** la liste « ajouter un exercice » de l'entraînement
+**When** je choisis « créer un exercice » et l'enregistre
+**Then** je reviens à l'entraînement avec l'exercice ajouté et mes saisies intactes
+
+**Given** un entraînement en cours
+**When** je supprime ou déplace un exercice
+**Then** la liste est mise à jour et enregistrée
+
+**Given** une série ou un exercice, même réalisé
+**When** je le retire de l'entraînement
+**Then** il disparaît sans demande de confirmation
+
+**Given** un entraînement en cours
+**When** j'ajoute, supprime ou déplace un exercice, ou ajoute ou supprime une série
+**Then** la séance enregistrée ne change pas
+
+### Story 2.3: Prévisionnel et minuteur
 
 En tant qu'utilisateur,
 je veux voir mes valeurs prévues et chronométrer mes pauses,
@@ -354,7 +393,7 @@ afin de savoir quoi faire sans réfléchir.
 **When** je reviens
 **Then** le minuteur est juste
 
-### Story 2.3: Lire le compte-rendu
+### Story 2.4: Lire le compte-rendu
 
 En tant qu'utilisateur,
 je veux un compte-rendu à la fin,
@@ -367,6 +406,7 @@ afin de voir ce que j'ai accompli.
 **Given** un entraînement en cours
 **When** je le termine
 **Then** son compte-rendu s'ouvre avec la synthèse et le détail par exercice (FR14 et FR15)
+**And** le détail masque les séries non réalisées et les exercices sans série réalisée
 **And** le tonnage et les compteurs suivent la règle AD-6 (échauffement exclu, haltères bilatéraux doublés, durées à 0), et `domain/` est testé
 
 ## Epic 3: Suivre son historique
@@ -396,6 +436,7 @@ afin de suivre ma régularité.
 **Given** un compte-rendu
 **When** je modifie l'entraînement
 **Then** les totaux sont recalculés, sans toucher à la séance ni au minuteur
+**And** je peux corriger les exercices, séries, valeurs, ressenti, tempo et repos, mais ni le lieu, ni la date, ni la durée
 
 **Given** un compte-rendu
 **When** je supprime l'entraînement et confirme
