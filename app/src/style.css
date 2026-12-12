@@ -144,6 +144,42 @@ summary {
   padding: 0.5rem 0;
 }
 
+/* Collé en haut, sur toute la largeur. */
+.rest-timer {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin: -1rem -1rem 1rem;
+  padding: 0.5rem;
+  text-align: center;
+  font-size: 2rem;
+  font-variant-numeric: tabular-nums;
+  background: #1b1f26;
+  border-bottom: 1px solid #353c47;
+}
+
+.rest-timer.over {
+  color: #4ade80;
+  animation: blink 1s step-end infinite;
+}
+
+/* Seuls les chiffres : le fond reste opaque au-dessus de la page. */
+@keyframes blink {
+  50% {
+    color: transparent;
+  }
+}
+
+/* Prévisionnel. */
+.workout-set input::placeholder {
+  color: #858d9a;
+}
+
+.estimate summary {
+  font-size: 0.8rem;
+  color: #9aa3af;
+}
+
 .instructions {
   white-space: pre-line;
 }

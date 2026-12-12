@@ -1,8 +1,10 @@
-import { useEffect, useState } from 'preact/hooks'
+import { useState } from 'preact/hooks'
 import { ChoiceField, fromChoice, toChoice } from '../components/choice-field'
 import { Confirm } from '../components/confirm'
 import { ExercisePicker } from '../components/exercise-picker'
+import { RestTimer } from '../components/rest-timer'
 import { TimingFields } from '../components/timing-fields'
+import { useNow } from '../components/use-now'
 import type {
   Exercise,
   Feeling,
@@ -19,8 +21,10 @@ import {
   timingText,
 } from '../domain/exercise'
 import {
+  estimateOf,
   feelingLabels,
   formatElapsed,
+  itemForecast,
   locations,
   readValue,
   sideLabels,
@@ -29,16 +33,10 @@ import {
 } from '../domain/workout'
 import { closePage, isLeaving, openPage, pageHref } from '../router'
 import { store } from '../store'
-import type { DeepReadonly, SideRef } from '../store/create-store'
+import type { DeepReadonly } from '../store/create-store'
 
-// L'intervalle ne fait que rafraîchir : la durée se calcule depuis le départ.
 function Chrono({ startedAt }: { startedAt: number }) {
-  const [, setNow] = useState(Date.now)
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 500)
-    return () => clearInterval(timer)
-  }, [])
-  return <span class="chrono">{formatElapsed(Date.now() - startedAt)}</span>
+  return <span class="chrono">{formatElapsed(useNow() - startedAt)}</span>
 }
 
 function Location({ workoutId, location }: { workoutId: string; location: string }) {
@@ -59,17 +57,23 @@ function Location({ workoutId, location }: { workoutId: string; location: string
   )
 }
 
+// Sert au réel comme à l'estimé.
 function ValueInput(props: {
-  side: SideRef
   notation: Exercise['notation']
   field: keyof Values
   value: number | undefined
   label: string
+  placeholder?: number
+  onValue: (value: number | null) => void
 }) {
-  const { side, notation, field, value = null, label } = props
+  const { notation, field, value = null, label, placeholder = null, onValue } = props
   const [text, setText] = useState(() => formatDecimal(value))
-  // Un texte partiel (« 12, », « - ») reste affiché tant que rien d'autre n'est enregistré.
-  const shown = readValue(notation, field, text) === value ? text : formatDecimal(value)
+  const [focused, setFocused] = useState(false)
+  // Pendant la saisie, le texte tapé reste : un estimé effacé ne se re-remplit pas sous les
+  // doigts. Ensuite, un texte partiel (« 12, », « - ») reste tant que rien d'autre n'est
+  // enregistré.
+  const shown =
+    focused || readValue(notation, field, text) === value ? text : formatDecimal(value)
 
   return (
     <input
@@ -77,7 +81,13 @@ function ValueInput(props: {
       inputMode="decimal"
       autocomplete="off"
       aria-label={label}
+      placeholder={formatDecimal(placeholder)}
       value={shown}
+      onFocus={() => {
+        setText(shown)
+        setFocused(true)
+      }}
+      onBlur={() => setFocused(false)}
       onInput={(e) => {
         const input = e.currentTarget
         const read = readValue(notation, field, input.value)
@@ -85,7 +95,7 @@ function ValueInput(props: {
         if (read === undefined) input.value = shown
         else {
           setText(input.value)
-          store.setValue(side, field, read)
+          onValue(read)
         }
       }}
     />
@@ -135,11 +145,12 @@ function Timing({ workoutId, item }: { workoutId: string; item: DeepReadonly<Wor
 type ItemProps = {
   workoutId: string
   item: DeepReadonly<WorkoutItem>
+  forecast: (Values | undefined)[][] // par série puis côté
   first: boolean
   last: boolean
 }
 
-function Item({ workoutId, item, first, last }: ItemProps) {
+function Item({ workoutId, item, forecast, first, last }: ItemProps) {
   const { exercise } = item
   const fields = valueFields[exercise.notation]
   return (
@@ -194,11 +205,12 @@ function Item({ workoutId, item, first, last }: ItemProps) {
                   {fields.map((field) => (
                     <ValueInput
                       key={field}
-                      side={ref}
                       notation={exercise.notation}
                       field={field}
                       value={side.actual[field]}
+                      placeholder={forecast[index]?.[sideIndex]?.[field]}
                       label={`${name} : ${valueLabels[field]}`}
+                      onValue={(value) => store.setValue(ref, field, value)}
                     />
                   ))}
                 </span>
@@ -213,6 +225,32 @@ function Item({ workoutId, item, first, last }: ItemProps) {
               </div>
             )
           })}
+          <details class="estimate">
+            <summary>Estimé</summary>
+            {set.sides.map((side, sideIndex) => {
+              const ref = { workoutId, itemId: item.id, setId: set.id, side: sideIndex }
+              const sideLabel = set.sides.length > 1 ? sideLabels[sideIndex] : ''
+              const name = `Série ${index + 1} ${sideLabel}`.trim()
+              const estimate = estimateOf(side)
+              return (
+                <div key={sideIndex} class="workout-set">
+                  <span>{sideLabel}</span>
+                  <span class="values">
+                    {fields.map((field) => (
+                      <ValueInput
+                        key={field}
+                        notation={exercise.notation}
+                        field={field}
+                        value={estimate[field]}
+                        label={`${name} : ${valueLabels[field]} estimé`}
+                        onValue={(value) => store.setEstimate(ref, field, value)}
+                      />
+                    ))}
+                  </span>
+                </div>
+              )
+            })}
+          </details>
         </div>
       ))}
       <button type="button" class="wide" onClick={() => store.addSet(workoutId, item.id)}>
@@ -265,6 +303,7 @@ function Running({ workout }: { workout: DeepReadonly<Workout> }) {
 
   return (
     <>
+      {workout.rest && <RestTimer endsAt={workout.rest.endsAt} />}
       <h1>{workout.name}</h1>
       <p>
         <Chrono startedAt={workout.startedAt} />{' '}
@@ -278,6 +317,7 @@ function Running({ workout }: { workout: DeepReadonly<Workout> }) {
               key={item.id}
               workoutId={workout.id}
               item={item}
+              forecast={itemForecast(store.data.value.workouts, workout, item)}
               first={index === 0}
               last={index === workout.items.length - 1}
             />

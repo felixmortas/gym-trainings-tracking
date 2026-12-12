@@ -1,6 +1,13 @@
 import { expect, test } from 'vitest'
 import type { Exercise, Template } from './app-data'
-import { formatElapsed, readValue, templateHistory, workoutFromTemplate } from './workout'
+import {
+  formatElapsed,
+  itemForecast,
+  readValue,
+  restRemaining,
+  templateHistory,
+  workoutFromTemplate,
+} from './workout'
 
 test.each([
   ['weight_reps', 'kg', '12,5', 12.5],
@@ -61,7 +68,8 @@ test('entraînement depuis une séance : copies, tempo et repos de la séance, d
   const [item] = workout.items
   expect(item.exercise).toEqual({ ...lunge, tempo: legs.items[0].tempo, restSec: 60 })
   expect(item.sets.map((set) => set.type)).toEqual(legs.items[0].setTypes)
-  const side = { done: false, actual: {} }
+  const side = { done: false, actual: {}, next: {} }
+  expect(workout.rest).toBeNull()
   expect(item.sets.map((set) => set.sides)).toEqual(Array(4).fill([side, side]))
   expect(new Set([workout.id, item.id, ...item.sets.map((s) => s.id)]).size).toBe(6)
 })
@@ -80,4 +88,47 @@ test('durée écoulée', () => {
   expect(formatElapsed(-5000)).toBe('00:00')
   expect(formatElapsed(65_900)).toBe('01:05')
   expect(formatElapsed(3_600_000 + 4 * 60_000 + 5000)).toBe('1:04:05')
+})
+
+test('prévisionnel : par rang dans le type et par côté, réel corrigé par l’estimé', () => {
+  let id = 0
+  const start = (now: number) =>
+    workoutFromTemplate(legs, [lunge], 72, now, () => String(id++))
+  const past = start(1000)
+  const [, first, second] = past.items[0].sets
+  first.sides[0] = { done: true, actual: { kg: 10, reps: 8 }, next: { reps: 9 } }
+  second.sides[1] = { done: true, actual: { kg: 12 }, next: {} }
+  const workout = { ...past, startedAt: 2000 }
+  const none = [undefined, undefined]
+  expect(itemForecast([past], workout, workout.items[0])).toEqual([
+    none,
+    [{ kg: 10, reps: 9 }, undefined],
+    [undefined, { kg: 12 }],
+    none,
+  ])
+  // Rien d'antérieur à l'entraînement lui-même.
+  expect(itemForecast([past], past, past.items[0])).toEqual([none, none, none, none])
+})
+
+test('prévisionnel : le plus récent des entraînements antérieurs, quel que soit leur ordre', () => {
+  let id = 0
+  const start = (now: number, kg?: number) => {
+    const workout = workoutFromTemplate(legs, [lunge], 72, now, () => String(id++))
+    if (kg !== undefined)
+      workout.items[0].sets[1].sides[0] = { done: true, actual: { kg }, next: {} }
+    return workout
+  }
+  const older = start(1000, 10)
+  const newer = start(2000, 20)
+  const workout = start(3000)
+  for (const history of [
+    [older, newer],
+    [newer, older],
+  ])
+    expect(itemForecast(history, workout, workout.items[0])[1][0]).toEqual({ kg: 20 })
+})
+
+test('pause restante : jamais négative', () => {
+  expect(restRemaining({ endsAt: 5000 }, 2000)).toBe(3000)
+  expect(restRemaining({ endsAt: 5000 }, 9000)).toBe(0)
 })

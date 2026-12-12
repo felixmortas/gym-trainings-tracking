@@ -14,7 +14,13 @@ import {
   type WorkoutItem,
 } from '../domain/app-data'
 import { templateItemFor, tempoPhases } from '../domain/exercise'
-import { emptySet, isValidValue, workoutFromTemplate, workoutItem } from '../domain/workout'
+import {
+  emptySet,
+  isValidValue,
+  itemForecast,
+  workoutFromTemplate,
+  workoutItem,
+} from '../domain/workout'
 import {
   currentVersion,
   migrations as appMigrations,
@@ -138,6 +144,21 @@ export function createStore(
       ),
     }))
 
+  /** null : efface la valeur. Une valeur interdite par la notation est ignorée. */
+  const changeValue = (
+    ref: SideRef,
+    key: 'actual' | 'next',
+    field: keyof Values,
+    value: number | null,
+  ) =>
+    changeSide(ref, (side, exercise) => {
+      if (value !== null && !isValidValue(exercise.notation, field, value)) return side
+      const values = { ...side[key] }
+      if (value === null) delete values[field]
+      else values[field] = value
+      return { ...side, [key]: values }
+    })
+
   reload()
 
   return {
@@ -227,19 +248,42 @@ export function createStore(
       changeWorkout(workoutId, (workout) => ({ ...workout, location }))
     },
 
-    /** null : efface la valeur. Une valeur interdite par la notation est ignorée. */
     setValue(ref: SideRef, field: keyof Values, value: number | null) {
-      changeSide(ref, (side, exercise) => {
-        if (value !== null && !isValidValue(exercise.notation, field, value)) return side
-        const actual = { ...side.actual }
-        if (value === null) delete actual[field]
-        else actual[field] = value
-        return { ...side, actual }
-      })
+      changeValue(ref, 'actual', field, value)
     },
 
+    /** Saisie de l'estimé : ce qui est prévu pour la fois suivante. */
+    setEstimate(ref: SideRef, field: keyof Values, value: number | null) {
+      changeValue(ref, 'next', field, value)
+    },
+
+    /**
+     * Cocher copie le prévisionnel dans les champs vides et, pour l'entraînement en cours,
+     * relance le minuteur. Décocher n'efface rien.
+     */
     setDone(ref: SideRef, done: boolean) {
-      changeSide(ref, (side) => ({ ...side, done }))
+      changeWorkout(ref.workoutId, (workout) => {
+        const item = workout.items.find((other) => other.id === ref.itemId)
+        const setIndex = item?.sets.findIndex((set) => set.id === ref.setId) ?? -1
+        const side = item?.sets[setIndex]?.sides[ref.side]
+        if (!item || !side) return workout
+
+        const forecast = done
+          ? itemForecast(data.peek().workouts, workout, item)[setIndex][ref.side]
+          : undefined
+        const checked: Side = { ...side, done, actual: { ...forecast, ...side.actual } }
+        const sets = item.sets.map((set, index) =>
+          index === setIndex
+            ? { ...set, sides: set.sides.map((s, i) => (i === ref.side ? checked : s)) }
+            : set,
+        )
+        const armed = done && workout.endedAt === null
+        return {
+          ...workout,
+          rest: armed ? { endsAt: Date.now() + item.exercise.restSec * 1000 } : workout.rest,
+          items: workout.items.map((other) => (other === item ? { ...item, sets } : other)),
+        }
+      })
     },
 
     /** Choisir à nouveau le même ressenti l'efface. */
@@ -311,7 +355,7 @@ export function createStore(
     finishWorkout(workoutId: Id) {
       const { current, workouts } = data.peek()
       if (current?.id !== workoutId) return
-      const finished = { ...current, endedAt: Date.now() }
+      const finished = { ...current, endedAt: Date.now(), rest: null }
       change(() => ({ workouts: [...workouts, finished], current: null }))
     },
 

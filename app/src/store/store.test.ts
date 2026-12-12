@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest'
+import { afterEach, expect, test, vi } from 'vitest'
 import {
   backupKey,
   createStore,
@@ -22,7 +22,7 @@ function fakeStorage(initial: Record<string, string> = {}) {
   }
 }
 
-const json = (bodyweightKg: number | null, schemaVersion = 3) =>
+const json = (bodyweightKg: number | null, schemaVersion = 4) =>
   JSON.stringify({
     schemaVersion,
     profile: { bodyweightKg },
@@ -82,7 +82,7 @@ test.each([
   [json(70, 1.5), 'unreadable'],
   ['{"schemaVersion":1,"profile":{"bodyweightKg":0}}', 'unreadable'],
   ['{"schemaVersion":1,"profile":{"bodyweightKg":"72"}}', 'unreadable'],
-  [json(70, 4), 'newer'],
+  [json(70, 5), 'newer'],
 ])('stockage %s : lecture seule, aucune écriture', (text, reason) => {
   const storage = fakeStorage({ [storageKey]: text })
   const store = createStore(storage)
@@ -132,19 +132,19 @@ test('migrations : appliquées dans l’ordre, à partir de la version du docume
   const list = [...migrations, change((kg) => kg + 1), change((kg) => kg * 2)]
   const load = (version: number) =>
     createStore(fakeStorage({ [storageKey]: json(70, version) }), list).data.value
-  expect(load(3).profile.bodyweightKg).toBe(142)
-  expect(load(4).profile.bodyweightKg).toBe(140)
-  expect(load(5).profile.bodyweightKg).toBe(70)
+  expect(load(4).profile.bodyweightKg).toBe(142)
+  expect(load(5).profile.bodyweightKg).toBe(140)
+  expect(load(6).profile.bodyweightKg).toBe(70)
 })
 
 test('document ancien : copié dans la sauvegarde avant la première écriture', () => {
   const storage = fakeStorage({ [storageKey]: json(70) })
   const store = createStore(storage, addNothing)
-  expect(store.data.value.schemaVersion).toBe(4)
+  expect(store.data.value.schemaVersion).toBe(5)
   expect([...storage.items]).toEqual([[storageKey, json(70)]])
   store.setBodyweight(71)
   expect(storage.items.get(backupKey)).toBe(json(70))
-  expect(storage.items.get(storageKey)).toBe(json(71, 4))
+  expect(storage.items.get(storageKey)).toBe(json(71, 5))
 })
 
 test('document ancien : copie refusée, rien n’est écrit', () => {
@@ -171,7 +171,7 @@ test('import d’un fichier ancien : migré, texte d’origine copié', () => {
   const storage = fakeStorage()
   importText(createStore(storage, addNothing), json(65))
   expect(storage.items.get(backupKey)).toBe(json(65))
-  expect(storage.items.get(storageKey)).toBe(json(65, 4))
+  expect(storage.items.get(storageKey)).toBe(json(65, 5))
 })
 
 test('import vérifié mais non confirmé, ou invalide : rien ne change', () => {
@@ -335,12 +335,12 @@ const document2 =
 
 const migrated2 = {
   ...JSON.parse(document2),
-  schemaVersion: 3,
+  schemaVersion: 4,
   workouts: [],
   current: null,
 }
 
-test('données de l’epic 1 : tout conservé, original copié avant l’écriture en version 3', () => {
+test('données de l’epic 1 : tout conservé, original copié avant l’écriture', () => {
   const storage = fakeStorage({ [storageKey]: document2 })
   const store = createStore(storage)
   expect(store.data.value).toEqual(migrated2)
@@ -396,7 +396,7 @@ test('démarrage : 4 séries de 2 côtés, rien de saisi, lieu vide', () => {
     endedAt: null,
     bodyweightKg: 70,
   })
-  const side = { done: false, actual: {} }
+  const side = { done: false, actual: {}, next: {} }
   expect(current().items[0].sets.map((s) => s.sides)).toEqual(Array(4).fill([side, side]))
 })
 
@@ -421,8 +421,8 @@ test('saisies enregistrées à chaque fois, reprises après relecture du stockag
   store.setLocation(workoutId, 'Chez moi')
   store.toggleFeeling(workoutId, itemId, 'hard')
   expect(sides()).toEqual([
-    { done: false, actual: {} },
-    { done: true, actual: { kg: 12.5, reps: 8 } },
+    { done: false, actual: {}, next: {} },
+    { done: true, actual: { kg: 12.5, reps: 8 }, next: {} },
   ])
   expect(current().location).toBe('Chez moi')
   expect(current().items[0].feeling).toBe('hard')
@@ -435,7 +435,7 @@ test('saisies enregistrées à chaque fois, reprises après relecture du stockag
   store.setValue(ref(1), 'reps', -1)
   store.setDone(ref(1), false)
   store.toggleFeeling(workoutId, itemId, 'ok')
-  expect(sides()[1]).toEqual({ done: false, actual: { reps: 8 } })
+  expect(sides()[1]).toEqual({ done: false, actual: { reps: 8 }, next: {} })
   expect(current().items[0].feeling).toBe('ok')
   store.toggleFeeling(workoutId, itemId, 'ok')
   expect('feeling' in current().items[0]).toBe(false)
@@ -469,7 +469,7 @@ test('terminer : déplacé dans les entraînements, encore modifiable par son id
   store.finishWorkout(workoutId)
   expect(store.data.value.current).toBeNull()
   const [done] = store.data.value.workouts
-  expect(done).toEqual({ ...running, endedAt: expect.any(Number) })
+  expect(done).toEqual({ ...running, endedAt: expect.any(Number), rest: null })
   expect(done.endedAt).toBeGreaterThanOrEqual(done.startedAt)
 
   store.setValue(side, 'reps', 10)
@@ -491,7 +491,7 @@ test('historique conservé ; une saisie ne touche que sa série et son entraîne
   const [edited, untouched] = store.data.value.workouts
   expect(untouched).toBe(other)
   expect(edited.items[0].sets.filter((s, i) => s !== done.items[0].sets[i])).toHaveLength(1)
-  expect(edited.items[0].sets[1].sides[1]).toEqual({ done: false, actual: {} })
+  expect(edited.items[0].sets[1].sides[1]).toEqual({ done: false, actual: {}, next: {} })
   expect(current()).toBeNull()
   expect(createStore(storage).data.value.workouts).toEqual(store.data.value.workouts)
 })
@@ -537,6 +537,7 @@ test('lecture seule : démarrer et saisir sans effet', () => {
   const before = current()
   expect(store.startWorkout(templateId)).toBeUndefined()
   store.setValue(side, 'reps', 3)
+  store.setEstimate(side, 'reps', 4)
   store.setDone(side, true)
   store.setLocation(workoutId, 'x')
   store.toggleFeeling(workoutId, before.items[0].id, 'ok')
@@ -558,6 +559,10 @@ const brokenWorkouts: [string, (document: any) => void][] = [
   ['reps non numériques', (d) => (d.current.items[0].sets[0].sides[0].actual.reps = '8')],
   ['lieu absent', (d) => delete d.current.location],
   ['poids du corps non numérique', (d) => (d.current.bodyweightKg = '70')],
+  ['minuteur absent', (d) => delete d.current.rest],
+  ['minuteur sans échéance', (d) => (d.current.rest = {})],
+  ['estimé absent', (d) => delete d.current.items[0].sets[0].sides[0].next],
+  ['estimé négatif', (d) => (d.current.items[0].sets[0].sides[0].next.kg = -1)],
 ]
 
 test.each(brokenWorkouts)('%s : import refusé, lecture seule au chargement', (_, damage) => {
@@ -579,7 +584,7 @@ test.each(brokenWorkouts)('%s : import refusé, lecture seule au chargement', (_
 const library = (store: ReturnType<typeof createStore>) =>
   JSON.stringify([store.data.value.templates, store.data.value.exercises])
 
-const emptySide = { done: false, actual: {} }
+const emptySide = { done: false, actual: {}, next: {} }
 
 test('ajouter un exercice : en dernier, 3 séries normales, son tempo et son repos', () => {
   const { storage, store, workoutId, current } = withWorkout()
@@ -717,4 +722,195 @@ test('lecture seule : adapter un entraînement sans effet', () => {
   store.setTiming(workoutId, itemId, { tempo: before.items[0].exercise.tempo, restSec: 1 })
   expect(current()).toBe(before)
   expect([...storage.items]).toEqual([[storageKey, '{']])
+})
+
+// Document tel qu'écrit par la version 3, en texte littéral.
+const running3 = (id: string, endedAt: number | null) =>
+  `{"id":"${id}","templateId":"t1","name":"Dos","location":"","startedAt":10,"endedAt":${endedAt},"bodyweightKg":72.5,"items":[{"id":"i1","exercise":{"id":"e1","name":"Rowing","muscle":"Dos","notation":"weight_reps","laterality":"unilateral","tempo":{"eccentric":4,"bottom":0,"concentric":2,"top":1},"restSec":90},"feeling":"ok","sets":[{"id":"s1","type":"normal","sides":[{"done":true,"actual":{"kg":20,"reps":8}},{"done":false,"actual":{}}]}]}]}`
+const document3 = `{"schemaVersion":3,"profile":{"bodyweightKg":72.5},"exercises":[],"templates":[],"workouts":[${running3('w1', 20)}],"current":${running3('w2', null)}}`
+
+test('données en version 3 : tout conservé, minuteur et estimé vides, original copié', () => {
+  const migrated = JSON.parse(document3)
+  migrated.schemaVersion = 4
+  for (const workout of [...migrated.workouts, migrated.current]) {
+    workout.rest = null
+    for (const side of workout.items[0].sets[0].sides) side.next = {}
+  }
+  const storage = fakeStorage({ [storageKey]: document3 })
+  const store = createStore(storage)
+  expect(store.data.value).toEqual(migrated)
+  expect([...storage.items]).toEqual([[storageKey, document3]])
+  store.setBodyweight(72.5)
+  expect(storage.items.get(backupKey)).toBe(document3)
+  expect(JSON.parse(storage.items.get(storageKey)!)).toEqual(migrated)
+})
+
+afterEach(() => {
+  vi.useRealTimers()
+})
+
+type Store = ReturnType<typeof createStore>
+
+/** Un côté de l'entraînement en cours : ligne, série, côté. */
+function target(store: Store, itemIndex: number, setIndex: number, side = 0) {
+  const workout = store.data.value.current!
+  const { id, sets } = workout.items[itemIndex]
+  return { workoutId: workout.id, itemId: id, setId: sets[setIndex].id, side }
+}
+
+/** Coche un côté et retourne ce qu'il contient alors. */
+function tick(store: Store, itemIndex: number, setIndex: number, side = 0) {
+  store.setDone(target(store, itemIndex, setIndex, side), true)
+  return store.data.value.current!.items[itemIndex].sets[setIndex].sides[side].actual
+}
+
+function note(store: Store, itemIndex: number, setIndex: number, kg: number, side = 0) {
+  store.setValue(target(store, itemIndex, setIndex, side), 'kg', kg)
+  store.setDone(target(store, itemIndex, setIndex, side), true)
+}
+
+// Un exercice unilatéral dans une séance, et l'horloge maîtrisée.
+function withHistory() {
+  vi.useFakeTimers({ now: 1_000_000 })
+  const storage = fakeStorage()
+  const store = createStore(storage)
+  const exerciseId = store.saveExercise(squat)!
+  const template = (name: string, ...setTypes: TemplateInput['items'][number]['setTypes'][]) =>
+    store.saveTemplate({
+      name,
+      items: setTypes.map((types) => ({ ...item(exerciseId), setTypes: types })),
+    })!
+  const start = (templateId: string) => {
+    vi.advanceTimersByTime(1000)
+    return store.startWorkout(templateId)!
+  }
+  return { storage, store, exerciseId, template, start }
+}
+
+test('prévisionnel : autre séance et autre lieu, par type, rang et côté sur tout l’entraînement', () => {
+  const { store, template, start } = withHistory()
+  // L'exercice figure deux fois : les rangs continuent d'une ligne à l'autre.
+  const first = start(template('A', ['warmup', 'normal'], ['normal', 'drop']))
+  store.setLocation(first, 'Chez moi')
+  note(store, 0, 0, 10)
+  note(store, 0, 1, 20)
+  note(store, 0, 1, 21, 1)
+  note(store, 1, 0, 30)
+  note(store, 1, 1, 40)
+  store.finishWorkout(first)
+
+  start(template('B', ['drop', 'normal', 'normal', 'normal', 'warmup'], ['warmup']))
+  expect(tick(store, 0, 0)).toEqual({ kg: 40 })
+  expect(tick(store, 0, 1)).toEqual({ kg: 20 })
+  expect(tick(store, 0, 1, 1)).toEqual({ kg: 21 })
+  expect(tick(store, 0, 2)).toEqual({ kg: 30 })
+  expect(tick(store, 0, 3)).toEqual({}) // série en plus
+  expect(tick(store, 0, 4)).toEqual({ kg: 10 })
+  expect(tick(store, 0, 4, 1)).toEqual({}) // côté non réalisé
+  expect(tick(store, 1, 0)).toEqual({}) // second échauffement : aucun à ce rang
+})
+
+test('prévisionnel : un passage sans série de travail réalisée est ignoré', () => {
+  const { store, template, start } = withHistory()
+  const id = template('A', ['warmup', 'normal'])
+  const first = start(id)
+  note(store, 0, 1, 20)
+  store.finishWorkout(first)
+  const second = start(id)
+  store.setValue(target(store, 0, 0), 'kg', 5)
+  store.setDone(target(store, 0, 0), true)
+  store.setValue(target(store, 0, 1), 'kg', 99) // saisie sans cocher
+  store.setDone(target(store, 0, 1), false)
+  store.finishWorkout(second)
+
+  start(id)
+  expect(tick(store, 0, 1)).toEqual({ kg: 20 })
+})
+
+test.each([
+  ['notation', { notation: 'bodyweight_reps' }],
+  ['latéralité', { laterality: 'bilateral' }],
+] as const)('%s changée : pas de prévisionnel', (_, changes) => {
+  const { store, exerciseId, template, start } = withHistory()
+  const id = template('A', ['normal'])
+  const first = start(id)
+  note(store, 0, 0, 20)
+  store.finishWorkout(first)
+  store.saveExercise({ ...squat, ...changes, id: exerciseId })
+  start(id)
+  expect(tick(store, 0, 0)).toEqual({})
+})
+
+test('cocher : champs vides seulement, estimé avant réel, minuteur relancé', () => {
+  const { storage, store, template, start } = withHistory()
+  const id = template('A', ['warmup', 'normal'])
+  const first = start(id)
+  store.setValue(target(store, 0, 1), 'kg', 20)
+  store.setValue(target(store, 0, 1), 'reps', 8)
+  store.setEstimate(target(store, 0, 1), 'reps', 10)
+  store.setDone(target(store, 0, 1), true)
+  store.finishWorkout(first)
+
+  start(id)
+  expect(store.data.value.current!.rest).toBeNull()
+  store.setValue(target(store, 0, 1), 'kg', 22)
+  expect(tick(store, 0, 1)).toEqual({ kg: 22, reps: 10 })
+  const armed = { endsAt: Date.now() + 60_000 }
+  expect(store.data.value.current!.rest).toEqual(armed)
+  expect(createStore(storage).data.value.current!.rest).toEqual(armed)
+
+  vi.advanceTimersByTime(5000)
+  store.setDone(target(store, 0, 1), false)
+  expect(store.data.value.current!.rest).toEqual(armed)
+  expect(store.data.value.current!.items[0].sets[1].sides[0]).toEqual({
+    done: false,
+    actual: { kg: 22, reps: 10 },
+    next: {},
+  })
+
+  // Un échauffement relance aussi le minuteur.
+  tick(store, 0, 0)
+  expect(store.data.value.current!.rest).toEqual({ endsAt: Date.now() + 60_000 })
+})
+
+test('estimé : la saisie seule est gardée, effacée ou interdite', () => {
+  const { storage, store, template, start } = withHistory()
+  start(template('A', ['normal']))
+  const ref = target(store, 0, 0)
+  const side = () => store.data.value.current!.items[0].sets[0].sides[0]
+  store.setValue(ref, 'reps', 8)
+  store.setEstimate(ref, 'reps', 10)
+  store.setEstimate(ref, 'reps', -1)
+  expect(side()).toEqual({ done: false, actual: { reps: 8 }, next: { reps: 10 } })
+  expect(createStore(storage).data.value).toEqual(store.data.value)
+  store.setEstimate(ref, 'reps', null)
+  expect(side()).toEqual({ done: false, actual: { reps: 8 }, next: {} })
+})
+
+test('terminer arrête le minuteur en cours', () => {
+  const { store, template, start } = withHistory()
+  const id = start(template('A', ['normal']))
+  tick(store, 0, 0)
+  expect(store.data.value.current!.rest).not.toBeNull()
+  store.finishWorkout(id)
+  expect(store.data.value.workouts[0].rest).toBeNull()
+})
+
+test('entraînement terminé : prévisionnel d’un antérieur seulement, minuteur intact', () => {
+  const { store, template, start } = withHistory()
+  const id = template('A', ['normal'])
+  const first = start(id)
+  note(store, 0, 0, 20)
+  store.finishWorkout(first)
+  const second = start(id)
+  const secondSide = target(store, 0, 0)
+  store.finishWorkout(second)
+  const third = start(id)
+  note(store, 0, 0, 30)
+  store.finishWorkout(third)
+
+  store.setDone(secondSide, true)
+  const edited = store.data.value.workouts[1]
+  expect(edited.items[0].sets[0].sides[0].actual).toEqual({ kg: 20 })
+  expect(edited.rest).toBeNull()
 })

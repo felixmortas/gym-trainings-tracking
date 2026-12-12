@@ -2,6 +2,7 @@ import type {
   Exercise,
   Id,
   SetType,
+  Side,
   Template,
   TemplateItem,
   Values,
@@ -76,7 +77,11 @@ export const emptySet = (
 ): WorkoutSet => ({
   id: newId(),
   type,
-  sides: Array.from({ length: sideCount(laterality) }, () => ({ done: false, actual: {} })),
+  sides: Array.from({ length: sideCount(laterality) }, () => ({
+    done: false,
+    actual: {},
+    next: {},
+  })),
 })
 
 /** Ligne d'entraînement : copie de l'exercice, avec les séries, le tempo et le repos voulus. */
@@ -111,6 +116,7 @@ export function workoutFromTemplate(
     startedAt: now,
     endedAt: null,
     bodyweightKg,
+    rest: null,
     items: template.items.flatMap((item) => {
       const exercise = exercises.find((e) => e.id === item.exerciseId)
       return exercise ? [workoutItem(exercise, item, newId)] : []
@@ -138,3 +144,85 @@ export function formatElapsed(ms: number): string {
   const rest = `${two(Math.floor(total / 60) % 60)}:${two(total % 60)}`
   return hours > 0 ? `${hours}:${rest}` : rest
 }
+
+type ReadonlySide = {
+  readonly done: boolean
+  readonly actual: Readonly<Values>
+  readonly next: Readonly<Values>
+}
+
+// Ce que le prévisionnel lit d'un entraînement.
+type PastWorkout = {
+  readonly startedAt: number
+  readonly items: readonly {
+    readonly id: Id
+    readonly exercise: {
+      readonly id: Id
+      readonly notation: Exercise['notation']
+      readonly laterality: Exercise['laterality']
+    }
+    readonly sets: readonly { readonly type: SetType; readonly sides: readonly ReadonlySide[] }[]
+  }[]
+}
+
+/** L'estimé d'un côté : le réel, corrigé par ce qui a été saisi pour la fois suivante. */
+export const estimateOf = (side: Pick<Side, 'actual' | 'next'> | ReadonlySide): Values => ({
+  ...side.actual,
+  ...side.next,
+})
+
+/** Séries d'un exercice sur tout un entraînement, avec leur rang dans leur type. */
+function rankedSets(workout: PastWorkout, exerciseId: Id) {
+  const counts: Partial<Record<SetType, number>> = {}
+  return workout.items
+    .filter((item) => item.exercise.id === exerciseId)
+    .flatMap((item) =>
+      item.sets.map((set) => {
+        const rank = counts[set.type] ?? 0
+        counts[set.type] = rank + 1
+        return { item, set, rank }
+      }),
+    )
+}
+
+/**
+ * Prévisionnel d'une ligne d'entraînement, par série puis par côté. Il vient du dernier
+ * entraînement antérieur où l'exercice a été réalisé hors échauffement.
+ */
+export function itemForecast(
+  history: readonly PastWorkout[],
+  workout: PastWorkout,
+  item: { readonly id: Id },
+): (Values | undefined)[][] {
+  const own = workout.items.find((other) => other.id === item.id)
+  if (!own) return []
+  const { id, notation, laterality } = own.exercise
+
+  let source: PastWorkout | undefined
+  for (const past of history) {
+    if (past.startedAt >= workout.startedAt) continue
+    if (source && past.startedAt <= source.startedAt) continue
+    const performed = rankedSets(past, id).some(
+      ({ set }) => set.type !== 'warmup' && set.sides.some((side) => side.done),
+    )
+    if (performed) source = past
+  }
+
+  const before = source ? rankedSets(source, id) : []
+  return rankedSets(workout, id)
+    .filter((ranked) => ranked.item === own)
+    .map(({ set, rank }) => {
+      const match = before.find((other) => other.set.type === set.type && other.rank === rank)
+      const comparable =
+        match?.item.exercise.notation === notation &&
+        match.item.exercise.laterality === laterality
+      return set.sides.map((_, index) => {
+        const side = comparable ? match.set.sides[index] : undefined
+        return side?.done ? estimateOf(side) : undefined
+      })
+    })
+}
+
+/** Temps de pause restant : calculé depuis l'échéance, jamais négatif. */
+export const restRemaining = (rest: { readonly endsAt: number }, now: number) =>
+  Math.max(0, rest.endsAt - now)

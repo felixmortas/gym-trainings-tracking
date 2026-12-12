@@ -26,7 +26,29 @@ export type Migration = (document: Json) => Json
 export const migrations: Migration[] = [
   (document) => ({ ...document, exercises: [], templates: [] }),
   (document) => ({ ...document, workouts: [], current: null }),
+  addRestAndEstimates,
 ]
+
+// Version 4 : le minuteur (`rest`) et la saisie de l'estimé (`next`), vides.
+function addRestAndEstimates(document: Json): Json {
+  const upgrade = (value: unknown) => {
+    const source = object(value)
+    const items = array(source.items).map((entry) => {
+      const item = object(entry)
+      const sets = array(item.sets).map((other) => {
+        const set = object(other)
+        return { ...set, sides: array(set.sides).map((side) => ({ ...object(side), next: {} })) }
+      })
+      return { ...item, sets }
+    })
+    return { ...source, rest: null, items }
+  }
+  return {
+    ...document,
+    workouts: array(document.workouts).map(upgrade),
+    current: document.current === null ? null : upgrade(document.current),
+  }
+}
 
 export const currentVersion = (list: Migration[]) => 1 + list.length
 
@@ -141,7 +163,11 @@ function values(value: unknown, notation: Exercise['notation']): Values {
 function side(value: unknown, notation: Exercise['notation']): Side {
   const source = object(value)
   check(typeof source.done === 'boolean')
-  return { done: source.done, actual: values(source.actual, notation) }
+  return {
+    done: source.done,
+    actual: values(source.actual, notation),
+    next: values(source.next, notation),
+  }
 }
 
 function workoutSet(value: unknown, of: Exercise): WorkoutSet {
@@ -166,7 +192,7 @@ function workoutItem(value: unknown): WorkoutItem {
 // La séance et les exercices d'origine peuvent avoir disparu : rien n'est recoupé avec eux.
 function workout(value: unknown): Workout {
   const source = object(value)
-  const { location, endedAt } = source
+  const { location, endedAt, rest } = source
   check(typeof location === 'string')
   return {
     id: text(source.id),
@@ -176,6 +202,7 @@ function workout(value: unknown): Workout {
     startedAt: amount(source.startedAt),
     endedAt: endedAt === null ? null : amount(endedAt),
     bodyweightKg: bodyweight(source.bodyweightKg),
+    rest: rest === null ? null : { endsAt: amount(object(rest).endsAt) },
     items: uniqueIds(array(source.items).map(workoutItem)),
   }
 }

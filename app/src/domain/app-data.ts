@@ -26,7 +26,7 @@ export type Template = { id: Id; name: string; items: TemplateItem[] }
 export type Feeling = keyof typeof feelingLabels
 // Propriété absente : rien de saisi.
 export type Values = { kg?: number; reps?: number; durationSec?: number }
-export type Side = { done: boolean; actual: Values }
+export type Side = { done: boolean; actual: Values; next: Values } // next : seulement ce qui est saisi
 export type WorkoutSet = { id: Id; type: SetType; sides: Side[] } // 1 côté, ou [gauche, droit]
 export type WorkoutItem = {
   id: Id
@@ -42,6 +42,7 @@ export type Workout = {
   startedAt: number
   endedAt: number | null
   bodyweightKg: number | null
+  rest: { endsAt: number } | null // minuteur de pause
   items: WorkoutItem[] // l'ordre du tableau est l'ordre affiché
 }
 
