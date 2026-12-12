@@ -4,6 +4,7 @@ import { currentPage, currentRoute, hrefFor, routes, type Page, type Route } fro
 import { Activities } from './screens/activities'
 import { ExerciseForm } from './screens/exercise-form'
 import { Profile } from './screens/profile'
+import { Report } from './screens/report'
 import { TemplateEditor } from './screens/template-editor'
 import { Templates } from './screens/templates'
 import { WorkoutPage } from './screens/workout'
@@ -46,6 +47,8 @@ function subPage(page: Page) {
       return <TemplateEditor key={String(page.id)} id={page.id} />
     case 'workout':
       return <WorkoutPage />
+    case 'report':
+      return <Report key={page.id} id={page.id} />
   }
 }
 

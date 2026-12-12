@@ -227,6 +227,49 @@ summary {
   accent-color: #ff7a1a;
 }
 
+/* Synthèse : libellé à gauche, valeur à droite. */
+.summary {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.5rem 1rem;
+}
+
+.summary dt {
+  color: #9aa3af;
+}
+
+.summary dd {
+  margin: 0;
+  text-align: right;
+}
+
+/* Séries du compte-rendu : colonne du type de même largeur partout, tient sur 360 px. */
+.report-sets {
+  width: 100%;
+  margin-top: 0.5rem;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-variant-numeric: tabular-nums;
+}
+
+.report-sets th,
+.report-sets td {
+  padding: 0.25rem 0;
+  text-align: right;
+}
+
+.report-sets th {
+  font-size: 0.8rem;
+  font-weight: normal;
+  color: #9aa3af;
+}
+
+.report-sets th:first-child,
+.report-sets td:first-child {
+  width: 50%;
+  text-align: left;
+}
+
 button[aria-pressed='true'] {
   border-color: #ff7a1a;
   color: #ff7a1a;

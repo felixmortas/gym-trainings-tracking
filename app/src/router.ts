@@ -11,6 +11,7 @@ export type Page =
   | { kind: 'exercise'; id: string | null; addTo: 'template' | 'workout' | null }
   | { kind: 'template'; id: string | null }
   | { kind: 'workout' }
+  | { kind: 'report'; id: string }
 
 export const pageHref = {
   exercise: (id?: string) => `#/templates/exercise${id ? `/${id}` : ''}`,
@@ -21,6 +22,8 @@ export const pageHref = {
   template: (id?: string) => `#/templates/template${id ? `/${id}` : ''}`,
   // L'entraînement en cours.
   workout: '#/templates/workout',
+  // Compte-rendu d'un entraînement terminé.
+  report: (id: string) => `#/templates/report/${id}`,
 }
 
 function readPage(hash: string): Page | null {
@@ -28,6 +31,8 @@ function readPage(hash: string): Page | null {
     return { kind: 'exercise', id: null, addTo: 'template' }
   if (hash === pageHref.exerciseForWorkout) return { kind: 'exercise', id: null, addTo: 'workout' }
   if (hash === pageHref.workout) return { kind: 'workout' }
+  const report = /^#\/templates\/report\/([^/]+)$/.exec(hash)
+  if (report) return { kind: 'report', id: report[1]! }
   const match = /^#\/templates\/(exercise|template)(?:\/([^/]+))?$/.exec(hash)
   if (!match) return null
   const id = match[2] ?? null
@@ -65,6 +70,13 @@ addEventListener('hashchange', sync)
 export function openPage(href: string) {
   // La marque indique que l'entrée précédente de l'historique est dans l'app.
   history.pushState({ pushed: true }, '', href)
+  sync()
+  scrollTo(0, 0)
+}
+
+/** Remplace la sous-page courante : le bouton retour ne revient pas sur celle-ci. */
+export function replacePage(href: string) {
+  history.replaceState(history.state, '', href)
   sync()
   scrollTo(0, 0)
 }

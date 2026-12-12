@@ -31,7 +31,7 @@ import {
   valueFields,
   valueLabels,
 } from '../domain/workout'
-import { closePage, isLeaving, openPage, pageHref } from '../router'
+import { closePage, isLeaving, openPage, pageHref, replacePage } from '../router'
 import { store } from '../store'
 import type { DeepReadonly } from '../store/create-store'
 
@@ -298,7 +298,7 @@ function Running({ workout }: { workout: DeepReadonly<Workout> }) {
   function finish() {
     if (isLeaving()) return
     store.finishWorkout(workout.id)
-    closePage()
+    replacePage(pageHref.report(workout.id))
   }
 
   return (
