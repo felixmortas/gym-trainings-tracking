@@ -48,6 +48,6 @@ development_status:
   2-4-lire-le-compte-rendu: done
   epic-2-retrospective: optional
 
-  epic-3: in-progress
-  3-1-suivre-mon-historique: backlog
+  epic-3: done
+  3-1-suivre-mon-historique: done
   epic-3-retrospective: optional

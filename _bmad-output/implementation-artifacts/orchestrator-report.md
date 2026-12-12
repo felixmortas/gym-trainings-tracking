@@ -1,5 +1,13 @@
 # Rapport d'orchestration — epilog
 
+## Toutes les stories sont terminées
+
+- 8 stories sur 8 à `done` ; les 3 epics sont clos (rétrospectives facultatives non faites).
+- Dernière vérification : `npm test` (138 tests, 6 fichiers) et `npm run build` passent dans `app/`.
+- Rien n'a été essayé sur le téléphone : les points à vérifier sont listés par story ci-dessous.
+- Avant de mettre à jour une version déjà installée : exporter les données depuis Profil (le format passe en version 4).
+- Commits sur `main`, non poussés.
+
 ## Décisions générales
 
 ### Transmission du texte des stories aux sous-agents
@@ -55,3 +63,10 @@
 - Choix d'interprétation acceptés : un échauffement coché figure dans le détail mais pas dans les totaux ; un exercice présent deux fois compte deux fois.
 - Limites : compte-rendu inaccessible une fois quitté et « Terminer » non annulable avant l'epic 3 ; sans poids au profil, les exercices au poids du corps ne comptent que la charge ajoutée, sans le signaler.
 - À vérifier sur le téléphone : lisibilité, bouton retour.
+
+### 3-1-suivre-mon-historique
+- Statut : `done`. `npm test` (138 tests) et `npm run build` passent (commit `9f1f157`).
+- Comportements acceptés tels quels : en correction, un retrait se fait en un toucher sans annulation ; une valeur sur une série non cochée « Fait » ne figure ni au compte-rendu ni dans les totaux ; un entraînement sans série réalisée compte dans les statistiques.
+- Revue de suivi recommandée par la skill (non faite, comme pour plusieurs stories précédentes).
+- À vérifier sur le téléphone : onglet Activités, correction puis suppression d'un entraînement, bouton retour.
+
