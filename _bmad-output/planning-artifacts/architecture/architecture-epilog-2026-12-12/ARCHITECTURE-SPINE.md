@@ -63,7 +63,9 @@ graph LR
 
 - **Binds:** all, export JSON
 - **Prevents:** deux formes pour la même donnée.
-- **Rule:** `domain/` définit ces types, seuls persistés.
+- **Rule:**
+  - `domain/` définit les types persistés, et eux seuls. Ci-dessous, leur forme **cible**.
+  - Chaque story n'ajoute que les champs dont elle a besoin, sous les noms et formes ci-dessous. Chaque ajout suit AD-2 : `schemaVersion` + 1 et une migration qui remplit les nouveaux champs avec leur valeur vide.
 
 ```ts
 type AppData = {
@@ -238,7 +240,6 @@ app/
 
 - **Mise en page et ergonomie** : au fil des stories, aucune donnée partagée en jeu.
 - **IndexedDB** : à envisager si le document approche la limite de `localStorage` (environ 5 Mo, au moins 5 ans estimés) ; changement confiné à `store/`.
-- **Supprimer une série** : absent de la spec, non prévu.
 - **README** : annonce Node 18, un fichier de test `calc.test.ts` et l'adresse `127.0.0.1` ; à mettre à jour avec la première story.
 - **Hors périmètre** (spec) : supersets, comptes et synchro, catalogue d'exercices fourni, notifications.
 - **Hébergement, CI, supervision** : sans objet, usage personnel installé depuis le Mac.

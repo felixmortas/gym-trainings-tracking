@@ -56,6 +56,7 @@ Objectif : développement rapide et léger. Le minimum de tests pour ne pas rale
         - estimé pour le futur : pré-remplissage à partir de `réel`, saisissable. Devient le prévisionnel la fois suivante. Repliée par défaut
         - checkbox "réalisé" : reset et déclenche le chronomètre de pause.
     - bouton ajouter une série
+    - bouton supprimer une série (les 2 côtés pour un exercice unilatéral)
     - Ressenti : facile, OK, difficile
 - bouton pour ajouter une exercice
 - Bouton pour terminer l'entraînement : ouvre le compte-rendu de l'entraînement
