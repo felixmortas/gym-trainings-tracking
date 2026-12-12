@@ -9,4 +9,8 @@
 ## Journal par story
 
 ### 1-1-installer-l-app-sur-le-téléphone
-- Statut : en cours.
+- Statut : `done`. `npm test` et `npm run build` passent (commit du sous-agent `b745cf9`).
+- Difficulté : `npm test` passe sans aucun test (`--passWithNoTests`), `domain/` et `store/` étant vides. Décision : accepter, et retirer l'option avec les premiers tests (story 1.2).
+- Difficulté : aucun téléphone branché. Installation, ouverture hors ligne, bouton retour Android et mise à jour selon le `README.md` restent à vérifier à la main.
+- Difficulté : le message du commit `b745cf9` ne suit pas le format `feat(<id-story>): <titre>` de CLAUDE.md. Décision : ne pas réécrire l'historique ; le commit de clôture suit le format.
+- À savoir : `npm audit` signale 9 vulnérabilités modérées dans l'outillage de build.
