@@ -74,6 +74,8 @@ export function App() {
           <a
             key={route}
             href={hrefFor(route)}
+            // Après la navigation, pour que l'entrée quittée garde sa position au retour.
+            onClick={() => requestAnimationFrame(() => scrollTo(0, 0))}
             aria-current={route === currentRoute.value ? 'page' : undefined}
           >
             {tabs[route].label}

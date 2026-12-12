@@ -75,3 +75,9 @@
 - Export du prototype (version 1) converti au format version 4 par un script ponctuel, hors dépôt, puis importé par l'écran Profil. Ancienne application désinstallée, nouvelle installée ; ouverture vérifiée sans le Mac.
 - Non repris : l'objectif de répétitions par séance, absent du nouveau modèle.
 - Revue de `app/src` (code-review, effort medium) : 6 remarques mineures, non corrigées : « 12, » non enregistré ; « ,5 » refusé dans tempo, repos et poids ; position de défilement conservée entre onglets ; page d'entraînement vide atteignable par le bouton retour ; modifications non enregistrées écrasées par une autre fenêtre ; repos démesuré rendant les données illisibles.
+
+### Corrections après la revue
+- Corrigé : « 12, » enregistre 12 ; « ,5 » accepté dans tempo, repos et poids ; le toucher d'un onglet revient en haut de page.
+- `npm test` (139 tests) et `npm run build` passent ; application mise à jour sur le téléphone.
+- Donnée corrigée sur le téléphone : muscle d'un exercice, dans la liste et dans l'historique (sauvegarde faite avant).
+- Restent non corrigées les 3 remarques sur des cas rares.

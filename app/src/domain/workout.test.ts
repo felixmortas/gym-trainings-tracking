@@ -14,7 +14,7 @@ test.each([
   ['weight_reps', 'kg', '12.5', 12.5],
   ['weight_reps', 'kg', '0', 0],
   ['weight_reps', 'kg', '', null],
-  ['weight_reps', 'kg', '12,', null],
+  ['weight_reps', 'kg', '12,', 12],
   ['weight_reps', 'kg', ',5', 0.5],
   ['weight_reps', 'kg', ',', null],
   ['weight_reps', 'kg', '-', undefined],

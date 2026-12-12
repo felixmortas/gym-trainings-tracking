@@ -7,6 +7,12 @@ test('accepte la virgule et le point', () => {
   expect(parseDecimal('72,')).toBe(72)
 })
 
+test('accepte une saisie qui commence par le séparateur', () => {
+  expect(parseNonNegative(',')).toBeNull()
+  expect(parseNonNegative(',5')).toBe(0.5)
+  expect(parseDecimal('.5')).toBe(0.5)
+})
+
 test('champ vide = null, jamais 0', () => {
   expect(parseDecimal('')).toBeNull()
 })

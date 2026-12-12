@@ -62,7 +62,8 @@ export function readValue(
   const trimmed = text.trim()
   const unsigned = isSigned(notation, field) ? trimmed.replace(/^-/, '') : trimmed
   if (!/^(\d+([.,]\d*)?|[.,]\d*)?$/.test(unsigned)) return undefined
-  if (!/\d$/.test(trimmed)) return null
+  // « 12, » vaut 12 : le séparateur final ne fait pas perdre la valeur.
+  if (!/\d[.,]?$/.test(trimmed)) return null
   const value = Number(trimmed.replace(',', '.'))
   if (!Number.isFinite(value)) return undefined
   // `|| 0` : « -0 » s'enregistre 0.
