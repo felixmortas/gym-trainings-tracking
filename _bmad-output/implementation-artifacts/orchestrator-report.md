@@ -33,3 +33,10 @@
 - Choix non tranchés par la story, acceptés tels quels : « Terminer » agit en un toucher ; un entraînement sans série cochée compte comme une réalisation ; une valeur laissée sur « 12, » n'est pas enregistrée.
 - À vérifier sur le téléphone : reprise après fermeture, mode avion, signe moins sur le clavier décimal (charge assistée), largeur des lignes de série, bouton retour.
 - Avant de mettre à jour l'app sur le téléphone : faire un export JSON (données migrées en version 3).
+
+### 2-2-adapter-un-entraînement-en-cours
+- Statut : `done`. `npm test` (97 tests) et `npm run build` passent (commit `32dc50b`).
+- Choix : les séries ne se déplacent pas (seuls les exercices, comme le demandent les critères et la spec).
+- Comportements acceptés tels quels : retrait en un toucher sans annulation ; un entraînement sans exercice peut être terminé ; un tempo ou repos vidé reprend la valeur d'ouverture de la page ; l'écran ne suit pas un exercice déplacé.
+- Écarts du sous-agent par rapport à `bmad-build-auto` : relecteurs en arrière-plan, diff transmis par chemin, corrections appliquées directement. Sans effet sur le résultat vérifié.
+- À vérifier sur le téléphone : largeur des rangées, listes déroulantes, clavier décimal, bouton retour et défilement après « Créer un exercice ».
