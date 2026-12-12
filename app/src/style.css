@@ -18,6 +18,77 @@ h1 {
   font-size: 1.5rem;
 }
 
+h2 {
+  margin: 2rem 0 0.75rem;
+  font-size: 1.1rem;
+}
+
+input,
+button {
+  font: inherit;
+  color: inherit;
+  background: #1b1f26;
+  border: 1px solid #353c47;
+  border-radius: 0.5rem;
+  padding: 0.75rem 1rem;
+}
+
+input:focus-visible,
+button:focus-visible {
+  outline: 2px solid #ff7a1a;
+}
+
+input:disabled {
+  opacity: 0.5;
+}
+
+button.primary {
+  background: #ff7a1a;
+  border-color: #ff7a1a;
+  color: #111418;
+}
+
+.field {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.actions {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.actions button {
+  flex: 1;
+}
+
+.error {
+  color: #ff6b6b;
+}
+
+.banner {
+  margin-bottom: 1rem;
+  padding: 0 1rem;
+  border: 1px solid #ff6b6b;
+  border-radius: 0.5rem;
+}
+
+.banner button {
+  margin-bottom: 1rem;
+}
+
+dialog {
+  color: inherit;
+  background: #1b1f26;
+  border: 1px solid #353c47;
+  border-radius: 0.75rem;
+}
+
+dialog::backdrop {
+  background: rgb(0 0 0 / 0.6);
+}
+
 .tabs {
   position: fixed;
   inset: auto 0 0 0;

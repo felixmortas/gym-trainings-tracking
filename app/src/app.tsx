@@ -1,8 +1,32 @@
 import type { ComponentType } from 'preact'
+import { downloadJson } from './components/download'
 import { currentRoute, hrefFor, routes, type Route } from './router'
 import { Activities } from './screens/activities'
 import { Profile } from './screens/profile'
 import { Templates } from './screens/templates'
+import { store } from './store'
+import type { StoreError } from './store/create-store'
+
+const errorMessages: Record<StoreError, string> = {
+  unreadable: 'Données illisibles. Lecture seule : rien n’est modifié.',
+  newer: 'Données d’une version plus récente de l’application. Lecture seule : rien n’est modifié.',
+  write: 'Enregistrement impossible : les dernières modifications ne sont pas sauvegardées.',
+}
+
+function ErrorBanner() {
+  const error = store.error.value
+  if (!error) return null
+  return (
+    <div class="banner" role="alert">
+      <p>{errorMessages[error]}</p>
+      {store.readOnly.value && (
+        <button type="button" onClick={() => downloadJson(store.exportText())}>
+          Exporter le contenu brut
+        </button>
+      )}
+    </div>
+  )
+}
 
 const tabs: Record<Route, { label: string; Screen: ComponentType }> = {
   activities: { label: 'Activités', Screen: Activities },
@@ -15,6 +39,7 @@ export function App() {
   return (
     <>
       <main>
+        <ErrorBanner />
         <Screen />
       </main>
       <nav class="tabs">

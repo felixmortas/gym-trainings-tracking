@@ -1,0 +1,21 @@
+import { expect, test } from 'vitest'
+import { formatDecimal, parseDecimal } from './decimal'
+
+test('accepte la virgule et le point', () => {
+  expect(parseDecimal('72,5')).toBe(72.5)
+  expect(parseDecimal('72.5')).toBe(72.5)
+  expect(parseDecimal('72,')).toBe(72)
+})
+
+test('champ vide = null, jamais 0', () => {
+  expect(parseDecimal('')).toBeNull()
+})
+
+test('refuse le texte, les négatifs et zéro', () => {
+  for (const text of ['abc', '-1', '0', '1,2,3', '1e3']) expect(parseDecimal(text)).toBeUndefined()
+})
+
+test('formate avec une virgule', () => {
+  expect(formatDecimal(72.5)).toBe('72,5')
+  expect(formatDecimal(null)).toBe('')
+})
