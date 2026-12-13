@@ -17,7 +17,13 @@ import {
   setTypeLabels,
   tempoPhases,
 } from '../domain/exercise'
-import { feelingLabels, isValidValue, sideCount, valueKeys } from '../domain/workout'
+import {
+  defaultLocations,
+  feelingLabels,
+  isValidValue,
+  sideCount,
+  valueKeys,
+} from '../domain/workout'
 
 type Json = Record<string, unknown>
 export type Migration = (document: Json) => Json
@@ -27,6 +33,7 @@ export const migrations: Migration[] = [
   (document) => ({ ...document, exercises: [], templates: [] }),
   (document) => ({ ...document, workouts: [], current: null }),
   addRestAndEstimates,
+  addLocations,
 ]
 
 // Version 4 : le minuteur (`rest`) et la saisie de l'estimé (`next`), vides.
@@ -48,6 +55,18 @@ function addRestAndEstimates(document: Json): Json {
     workouts: array(document.workouts).map(upgrade),
     current: document.current === null ? null : upgrade(document.current),
   }
+}
+
+// Version 5 : la liste des lieux, avec ceux déjà saisis dans les entraînements.
+function addLocations(document: Json): Json {
+  const workouts = [...array(document.workouts), ...(document.current ? [document.current] : [])]
+  const used = workouts.map((value) => {
+    const { location } = object(value)
+    check(typeof location === 'string')
+    return location.trim()
+  })
+  const locations = [...new Set([...defaultLocations, ...used.filter((name) => name !== '')])]
+  return { ...document, locations }
 }
 
 export const currentVersion = (list: Migration[]) => 1 + list.length
@@ -236,6 +255,9 @@ export function parseDocument(content: string, list: Migration[] = migrations): 
     check(current === null || current.endedAt === null)
     uniqueIds(current ? [...workouts, current] : workouts)
 
+    const locations = array((document as Json).locations).map(text)
+    check(new Set(locations).size === locations.length)
+
     return {
       ok: true,
       data: {
@@ -245,6 +267,7 @@ export function parseDocument(content: string, list: Migration[] = migrations): 
         templates,
         workouts,
         current,
+        locations,
       },
       backup: version < target ? content : null,
     }

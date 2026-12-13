@@ -251,6 +251,51 @@ summary {
   }
 }
 
+/* Lieux du Profil : une ligne chacun. */
+.list.locations > li {
+  padding: 0.375rem 0;
+}
+
+.locations span,
+.locations input {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Un encadré par série. Il déborde dans la marge : les colonnes restent alignées. */
+.set-box {
+  margin: 0.5rem -0.375rem 0;
+  padding: 0 calc(0.375rem - 1px) 0.5rem;
+  border: 1px solid #4a5260;
+  border-radius: 0.5rem;
+}
+
+.set-box > details {
+  margin-top: 0.25rem;
+}
+
+/* La dernière fois : grisée, rien à saisir. */
+.workout-set.past {
+  font-size: 0.85rem;
+  text-align: center;
+  color: #858d9a;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Largeur des cases retrait, numéro et type, espaces compris. */
+.cell-lead {
+  flex: none;
+  width: 7rem;
+  font-size: 0.75rem;
+  text-align: left;
+}
+
+.last-time {
+  margin: 0.5rem 0 0;
+  font-size: 0.85rem;
+  color: #9aa3af;
+}
+
 /* Prévisionnel. */
 .workout-set input::placeholder {
   color: #858d9a;

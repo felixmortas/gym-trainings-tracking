@@ -1,5 +1,6 @@
 import { afterEach, expect, test, vi } from 'vitest'
 import { workoutReport } from '../domain/report'
+import { defaultLocations } from '../domain/workout'
 import {
   backupKey,
   createStore,
@@ -23,7 +24,7 @@ function fakeStorage(initial: Record<string, string> = {}) {
   }
 }
 
-const json = (bodyweightKg: number | null, schemaVersion = 4) =>
+const json = (bodyweightKg: number | null, schemaVersion = 5) =>
   JSON.stringify({
     schemaVersion,
     profile: { bodyweightKg },
@@ -31,6 +32,7 @@ const json = (bodyweightKg: number | null, schemaVersion = 4) =>
     templates: [],
     workouts: [],
     current: null,
+    locations: [...defaultLocations],
   })
 
 const jsonV1 = (bodyweightKg: number) =>
@@ -83,7 +85,7 @@ test.each([
   [json(70, 1.5), 'unreadable'],
   ['{"schemaVersion":1,"profile":{"bodyweightKg":0}}', 'unreadable'],
   ['{"schemaVersion":1,"profile":{"bodyweightKg":"72"}}', 'unreadable'],
-  [json(70, 5), 'newer'],
+  [json(70, 6), 'newer'],
 ])('stockage %s : lecture seule, aucune écriture', (text, reason) => {
   const storage = fakeStorage({ [storageKey]: text })
   const store = createStore(storage)
@@ -133,19 +135,19 @@ test('migrations : appliquées dans l’ordre, à partir de la version du docume
   const list = [...migrations, change((kg) => kg + 1), change((kg) => kg * 2)]
   const load = (version: number) =>
     createStore(fakeStorage({ [storageKey]: json(70, version) }), list).data.value
-  expect(load(4).profile.bodyweightKg).toBe(142)
-  expect(load(5).profile.bodyweightKg).toBe(140)
-  expect(load(6).profile.bodyweightKg).toBe(70)
+  expect(load(5).profile.bodyweightKg).toBe(142)
+  expect(load(6).profile.bodyweightKg).toBe(140)
+  expect(load(7).profile.bodyweightKg).toBe(70)
 })
 
 test('document ancien : copié dans la sauvegarde avant la première écriture', () => {
   const storage = fakeStorage({ [storageKey]: json(70) })
   const store = createStore(storage, addNothing)
-  expect(store.data.value.schemaVersion).toBe(5)
+  expect(store.data.value.schemaVersion).toBe(6)
   expect([...storage.items]).toEqual([[storageKey, json(70)]])
   store.setBodyweight(71)
   expect(storage.items.get(backupKey)).toBe(json(70))
-  expect(storage.items.get(storageKey)).toBe(json(71, 5))
+  expect(storage.items.get(storageKey)).toBe(json(71, 6))
 })
 
 test('document ancien : copie refusée, rien n’est écrit', () => {
@@ -172,7 +174,7 @@ test('import d’un fichier ancien : migré, texte d’origine copié', () => {
   const storage = fakeStorage()
   importText(createStore(storage, addNothing), json(65))
   expect(storage.items.get(backupKey)).toBe(json(65))
-  expect(storage.items.get(storageKey)).toBe(json(65, 5))
+  expect(storage.items.get(storageKey)).toBe(json(65, 6))
 })
 
 test('import vérifié mais non confirmé, ou invalide : rien ne change', () => {
@@ -336,9 +338,10 @@ const document2 =
 
 const migrated2 = {
   ...JSON.parse(document2),
-  schemaVersion: 4,
+  schemaVersion: 5,
   workouts: [],
   current: null,
+  locations: [...defaultLocations],
 }
 
 test('données de l’epic 1 : tout conservé, original copié avant l’écriture', () => {
@@ -732,7 +735,8 @@ const document3 = `{"schemaVersion":3,"profile":{"bodyweightKg":72.5},"exercises
 
 test('données en version 3 : tout conservé, minuteur et estimé vides, original copié', () => {
   const migrated = JSON.parse(document3)
-  migrated.schemaVersion = 4
+  migrated.schemaVersion = 5
+  migrated.locations = [...defaultLocations]
   for (const workout of [...migrated.workouts, migrated.current]) {
     workout.rest = null
     for (const side of workout.items[0].sets[0].sides) side.next = {}
@@ -984,4 +988,109 @@ test('lecture seule : supprimer un entraînement sans effet', () => {
   store.deleteWorkout(workoutId)
   expect(store.data.value.workouts).toBe(workouts)
   expect([...storage.items]).toEqual([[storageKey, '{']])
+})
+
+// Document tel qu'écrit par la version 4, avec des lieux saisis à la main.
+function document4() {
+  const workout = (id: string, location: string, endedAt: number | null) => ({
+    ...JSON.parse(running3(id, endedAt)),
+    location,
+    rest: null,
+    items: [],
+  })
+  return JSON.stringify({
+    schemaVersion: 4,
+    profile: { bodyweightKg: 70 },
+    exercises: [],
+    templates: [],
+    workouts: [
+      workout('w1', 'Salle X', 20),
+      workout('w2', defaultLocations[0], 20),
+      workout('w3', '  Salle X ', 20),
+      workout('w4', '', 20),
+    ],
+    current: workout('w5', 'Chez moi', null),
+  })
+}
+
+test('données en version 4 : lieux déjà saisis repris une fois, original copié', () => {
+  const text = document4()
+  const storage = fakeStorage({ [storageKey]: text })
+  const store = createStore(storage)
+  expect(store.data.value.locations).toEqual([...defaultLocations, 'Salle X', 'Chez moi'])
+  const { locations, schemaVersion, ...kept } = JSON.parse(store.exportText())
+  const { schemaVersion: _, ...original } = JSON.parse(text)
+  expect(kept).toEqual(original)
+  store.setBodyweight(70)
+  expect(storage.items.get(backupKey)).toBe(text)
+})
+
+test.each([
+  ['absente', undefined],
+  ['nom vide', ['']],
+  ['doublon', ['A', 'A']],
+])('liste des lieux %s : illisible', (_, locations) => {
+  const store = createStore(fakeStorage())
+  const text = JSON.stringify({ ...JSON.parse(json(70)), locations })
+  expect(store.parse(text)).toEqual({ ok: false, reason: 'unreadable' })
+})
+
+test('lieu libre : mémorisé une fois validé, pas à la frappe', () => {
+  const { store, workoutId, current } = withWorkout()
+  const list = () => store.data.value.locations
+  for (const typed of ['S', 'Sa', ' Salle X ']) store.setLocation(workoutId, typed)
+  expect(list()).toEqual(defaultLocations)
+  store.saveLocation(workoutId)
+  store.saveLocation(workoutId)
+  expect(list()).toEqual([...defaultLocations, 'Salle X'])
+  expect(current().location).toBe('Salle X')
+  store.setLocation(workoutId, '   ')
+  store.saveLocation(workoutId)
+  expect(list()).toHaveLength(3)
+
+  // Sans validation du champ, la fin de l'entraînement le mémorise.
+  store.setLocation(workoutId, 'Salle Y')
+  store.finishWorkout(workoutId)
+  expect(list().at(-1)).toBe('Salle Y')
+  store.deleteWorkout(workoutId)
+  expect(list()).toContain('Salle Y')
+})
+
+test('lieu renommé ou supprimé : entraînement en cours suivi, terminés inchangés', () => {
+  const { store, workoutId, templateId } = withWorkout()
+  const [chelles, neuilly] = defaultLocations
+  store.setLocation(workoutId, chelles)
+  store.finishWorkout(workoutId)
+  const running = store.startWorkout(templateId)!
+  store.setLocation(running, chelles)
+
+  store.renameLocation(chelles, '  ')
+  store.renameLocation(chelles, neuilly)
+  expect(store.data.value.locations).toEqual(defaultLocations)
+  store.renameLocation(chelles, ' Chelles ')
+  expect(store.data.value.locations).toEqual(['Chelles', neuilly])
+  expect(store.data.value.current!.location).toBe('Chelles')
+
+  store.deleteLocation('Chelles')
+  expect(store.data.value.locations).toEqual([neuilly])
+  expect(store.data.value.current!.location).toBe('')
+  expect(store.data.value.workouts[0].location).toBe(chelles)
+})
+
+test('date corrigée : même heure, même durée ; saisie vide ou impossible ignorée', () => {
+  vi.useFakeTimers()
+  vi.setSystemTime(new Date(2026, 11, 10, 18, 30))
+  const { store, workoutId } = withWorkout()
+  store.setWorkoutDate(workoutId, '2026-12-01')
+  expect(store.data.value.current!.startedAt).toBe(new Date(2026, 11, 10, 18, 30).getTime())
+  vi.setSystemTime(new Date(2026, 11, 10, 19, 45))
+  store.finishWorkout(workoutId)
+
+  store.setWorkoutDate(workoutId, '2026-10-02')
+  const moved = store.data.value.workouts[0]
+  expect(moved.startedAt).toBe(new Date(2026, 9, 2, 18, 30).getTime())
+  expect(moved.endedAt! - moved.startedAt).toBe(75 * 60_000)
+  for (const day of ['', '2026-02-30', '0202-01-01'])
+    store.setWorkoutDate(workoutId, day)
+  expect(store.data.value.workouts[0]).toEqual(moved)
 })

@@ -3,6 +3,7 @@ import type { Exercise, Template } from './app-data'
 import {
   formatElapsed,
   itemForecast,
+  lastTime,
   readValue,
   restRemaining,
   templateHistory,
@@ -131,4 +132,30 @@ test('prévisionnel : le plus récent des entraînements antérieurs, quel que s
 test('pause restante : jamais négative', () => {
   expect(restRemaining({ endsAt: 5000 }, 2000)).toBe(3000)
   expect(restRemaining({ endsAt: 5000 }, 9000)).toBe(0)
+})
+
+test('dernière fois : réel sans la correction, ressenti, rien pour l’incomparable', () => {
+  let id = 0
+  const start = (now: number) =>
+    workoutFromTemplate(legs, [lunge], 72, now, () => String(id++))
+  const past = start(1000)
+  past.items[0].feeling = 'hard'
+  past.items[0].sets[1].sides[0] = { done: true, actual: { kg: 20 }, next: { kg: 22 } }
+  const workout = start(2000)
+  workout.items[0].sets.push({ ...workout.items[0].sets[1], id: 'extra' })
+  const item = workout.items[0]
+
+  const last = lastTime([past], workout, item)!
+  expect(last).toMatchObject({ startedAt: 1000, feeling: 'hard' })
+  expect(last.sets[1][0]?.actual).toEqual({ kg: 20 })
+  expect(last.sets[1][1]).toBeUndefined()
+  expect(last.sets[4]).toEqual([undefined, undefined])
+  expect(itemForecast([past], workout, item)[1][0]).toEqual({ kg: 22 })
+
+  item.exercise = { ...item.exercise, notation: 'bodyweight_reps' }
+  const changed = lastTime([past], workout, item)!
+  expect(changed.feeling).toBe('hard')
+  expect(changed.sets.flat().every((side) => side === undefined)).toBe(true)
+
+  expect(lastTime([], workout, item)).toBeUndefined()
 })

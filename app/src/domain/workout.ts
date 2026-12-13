@@ -1,5 +1,6 @@
 import type {
   Exercise,
+  Feeling,
   Id,
   SetType,
   Side,
@@ -11,7 +12,29 @@ import type {
   WorkoutSet,
 } from './app-data'
 
-export const locations = ['Fitnesspark Chelles', 'Fitnesspark Neuilly-Plaisance'] as const
+/** Lieux d'un document neuf. */
+export const defaultLocations = ['Fitnesspark Chelles', 'Fitnesspark Neuilly-Plaisance'] as const
+
+/**
+ * Même heure locale, au jour saisi (« AAAA-MM-JJ »). `null` : saisie vide, incomplète ou
+ * impossible.
+ */
+export function moveToDate(instant: number, day: string): number | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day)
+  if (!match) return null
+  const [year, month, date] = match.slice(1).map(Number)
+  if (year! < 2000) return null
+  const moved = new Date(instant)
+  moved.setFullYear(year!, month! - 1, date!)
+  return moved.getDate() === date && moved.getMonth() === month! - 1 ? moved.getTime() : null
+}
+
+/** Jour local d'un instant, tel qu'un champ date l'attend. */
+export function dateInputValue(instant: number): string {
+  const day = new Date(instant)
+  const two = (n: number) => String(n).padStart(2, '0')
+  return `${day.getFullYear()}-${two(day.getMonth() + 1)}-${two(day.getDate())}`
+}
 
 export const feelingLabels = { easy: 'Facile', ok: 'OK', hard: 'Difficile' }
 
@@ -157,6 +180,7 @@ type PastWorkout = {
   readonly startedAt: number
   readonly items: readonly {
     readonly id: Id
+    readonly feeling?: Feeling
     readonly exercise: {
       readonly id: Id
       readonly notation: Exercise['notation']
@@ -187,16 +211,17 @@ function rankedSets(workout: PastWorkout, exerciseId: Id) {
 }
 
 /**
- * Prévisionnel d'une ligne d'entraînement, par série puis par côté. Il vient du dernier
- * entraînement antérieur où l'exercice a été réalisé hors échauffement.
+ * La dernière fois d'une ligne d'entraînement : le dernier entraînement antérieur où
+ * l'exercice a été réalisé hors échauffement. `sets` suit les séries de la ligne, puis leurs
+ * côtés ; `undefined` : pas de côté réalisé qui corresponde.
  */
-export function itemForecast(
+export function lastTime(
   history: readonly PastWorkout[],
   workout: PastWorkout,
   item: { readonly id: Id },
-): (Values | undefined)[][] {
+) {
   const own = workout.items.find((other) => other.id === item.id)
-  if (!own) return []
+  if (!own) return
   const { id, notation, laterality } = own.exercise
 
   let source: PastWorkout | undefined
@@ -208,20 +233,38 @@ export function itemForecast(
     )
     if (performed) source = past
   }
+  if (!source) return
 
-  const before = source ? rankedSets(source, id) : []
-  return rankedSets(workout, id)
-    .filter((ranked) => ranked.item === own)
-    .map(({ set, rank }) => {
-      const match = before.find((other) => other.set.type === set.type && other.rank === rank)
-      const comparable =
-        match?.item.exercise.notation === notation &&
-        match.item.exercise.laterality === laterality
-      return set.sides.map((_, index) => {
-        const side = comparable ? match.set.sides[index] : undefined
-        return side?.done ? estimateOf(side) : undefined
-      })
-    })
+  const before = rankedSets(source, id)
+  return {
+    startedAt: source.startedAt,
+    feeling: source.items.find((other) => other.exercise.id === id && other.feeling)?.feeling,
+    sets: rankedSets(workout, id)
+      .filter((ranked) => ranked.item === own)
+      .map(({ set, rank }) => {
+        const match = before.find((other) => other.set.type === set.type && other.rank === rank)
+        const comparable =
+          match?.item.exercise.notation === notation &&
+          match.item.exercise.laterality === laterality
+        return set.sides.map((_, index) => {
+          const side = comparable ? match.set.sides[index] : undefined
+          return side?.done ? side : undefined
+        })
+      }),
+  }
+}
+
+/** Prévisionnel d'une ligne d'entraînement, par série puis par côté. */
+export function itemForecast(
+  history: readonly PastWorkout[],
+  workout: PastWorkout,
+  item: { readonly id: Id },
+): (Values | undefined)[][] {
+  const last = lastTime(history, workout, item)
+  const sets = last?.sets ?? workout.items
+    .find((other) => other.id === item.id)
+    ?.sets.map((set) => set.sides.map(() => undefined))
+  return (sets ?? []).map((sides) => sides.map((side) => side && estimateOf(side)))
 }
 
 /** Temps de pause restant : calculé depuis l'échéance, jamais négatif. */

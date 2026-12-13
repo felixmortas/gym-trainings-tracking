@@ -1,5 +1,5 @@
 import type { brands, equipments, muscles, notationLabels, lateralityLabels, setTypeLabels } from './exercise'
-import type { feelingLabels } from './workout'
+import { defaultLocations, type feelingLabels } from './workout'
 
 export type Id = string
 export type Muscle = (typeof muscles)[number]
@@ -53,6 +53,7 @@ export type AppData = {
   templates: Template[]
   workouts: Workout[] // entraînements terminés
   current: Workout | null // entraînement en cours, endedAt = null
+  locations: string[] // lieux proposés, modifiables depuis le Profil
 }
 
 export const emptyDocument = (schemaVersion: number): AppData => ({
@@ -62,4 +63,5 @@ export const emptyDocument = (schemaVersion: number): AppData => ({
   templates: [],
   workouts: [],
   current: null,
+  locations: [...defaultLocations],
 })

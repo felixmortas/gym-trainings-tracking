@@ -46,7 +46,10 @@ export function Report({ id }: { id: string }) {
   return (
     <>
       <h1>{report.name}</h1>
-      <p>{new Date(report.startedAt).toLocaleDateString('fr-FR')}</p>
+      <p>
+        {new Date(report.startedAt).toLocaleDateString('fr-FR')}
+        {workout.location && ` · ${workout.location}`}
+      </p>
       <dl class="summary">
         <dt>Durée</dt>
         <dd>{formatElapsed(report.durationMs)}</dd>

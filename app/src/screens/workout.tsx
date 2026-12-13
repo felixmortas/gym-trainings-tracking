@@ -21,11 +21,11 @@ import {
   timingText,
 } from '../domain/exercise'
 import {
+  dateInputValue,
   estimateOf,
   feelingLabels,
   formatElapsed,
-  itemForecast,
-  locations,
+  lastTime,
   readValue,
   sideLabels,
   valueFields,
@@ -40,6 +40,7 @@ function Chrono({ startedAt }: { startedAt: number }) {
 }
 
 function Location({ workoutId, location }: { workoutId: string; location: string }) {
+  const locations = store.data.value.locations
   const [choice, setChoice] = useState(() => toChoice(locations, location))
   // Le choix en cours reste tant qu'il correspond au lieu enregistré ; sinon le store reprend la main.
   const shown = fromChoice(choice) === location ? choice : toChoice(locations, location)
@@ -53,6 +54,7 @@ function Location({ workoutId, location }: { workoutId: string; location: string
         setChoice(value)
         store.setLocation(workoutId, fromChoice(value))
       }}
+      onCommit={() => store.saveLocation(workoutId)}
     />
   )
 }
@@ -145,12 +147,12 @@ function Timing({ workoutId, item }: { workoutId: string; item: DeepReadonly<Wor
 type ItemProps = {
   workoutId: string
   item: DeepReadonly<WorkoutItem>
-  forecast: (Values | undefined)[][] // par série puis côté
+  last: ReturnType<typeof lastTime>
   first: boolean
-  last: boolean
+  final: boolean
 }
 
-function Item({ workoutId, item, forecast, first, last }: ItemProps) {
+function Item({ workoutId, item, last, first, final }: ItemProps) {
   const { exercise } = item
   const fields = valueFields[exercise.notation]
   const unilateral = exercise.laterality === 'unilateral'
@@ -180,10 +182,21 @@ function Item({ workoutId, item, forecast, first, last }: ItemProps) {
         <IconButton
           icon="down"
           label={`Descendre ${exercise.name}`}
-          disabled={last}
+          disabled={final}
           onClick={() => store.moveExercise(workoutId, item.id, 1)}
         />
       </div>
+      {last && (
+        <p class="last-time">
+          Dernière fois : {new Date(last.startedAt).toLocaleDateString('fr-FR')}
+          {last.feeling && (
+            <>
+              {' · '}
+              <span class={`feeling ${last.feeling}`}>{feelingLabels[last.feeling]}</span>
+            </>
+          )}
+        </p>
+      )}
       <Details exercise={exercise} />
       <Timing workoutId={workoutId} item={item} />
       {item.sets.length > 0 && (
@@ -199,11 +212,28 @@ function Item({ workoutId, item, forecast, first, last }: ItemProps) {
         </div>
       )}
       {item.sets.map((set, index) => (
-        <div key={set.id}>
+        <div key={set.id} class="set-box" role="group" aria-label={`Série ${index + 1}`}>
+          {last &&
+            set.sides.map((_, sideIndex) => (
+              <div key={`last-${sideIndex}`} class="workout-set past">
+                <span class="cell-lead">{sideIndex === 0 && 'Dernière fois'}</span>
+                {unilateral && <span class="cell-side">{sideLabels[sideIndex]}</span>}
+                <span class="values">
+                  {fields.map((field) => (
+                    <span key={field}>
+                      {formatDecimal(last.sets[index]?.[sideIndex]?.actual[field] ?? null) || '—'}
+                    </span>
+                  ))}
+                </span>
+                <span class="cell-done" />
+              </div>
+            ))}
           {set.sides.map((side, sideIndex) => {
             const ref = { workoutId, itemId: item.id, setId: set.id, side: sideIndex }
             const sideLabel = unilateral ? sideLabels[sideIndex] : ''
             const name = `Série ${index + 1} ${sideLabel}`.trim()
+            const before = last?.sets[index]?.[sideIndex]
+            const forecast = before && estimateOf(before)
             return (
               <div key={sideIndex} class="workout-set">
                 {sideIndex === 0 ? (
@@ -235,7 +265,7 @@ function Item({ workoutId, item, forecast, first, last }: ItemProps) {
                       notation={exercise.notation}
                       field={field}
                       value={side.actual[field]}
-                      placeholder={forecast[index]?.[sideIndex]?.[field]}
+                      placeholder={forecast?.[field]}
                       label={`${name} : ${valueLabels[field]}`}
                       onValue={(value) => store.setValue(ref, field, value)}
                     />
@@ -318,9 +348,9 @@ function Exercises({
             key={item.id}
             workoutId={workout.id}
             item={item}
-            forecast={itemForecast(store.data.value.workouts, workout, item)}
+            last={lastTime(store.data.value.workouts, workout, item)}
             first={index === 0}
-            last={index === workout.items.length - 1}
+            final={index === workout.items.length - 1}
           />
         ))}
       </ul>
@@ -417,8 +447,22 @@ export function EditPage({ id }: { id: string }) {
   return (
     <>
       <h1>{workout.name}</h1>
-      <p>{new Date(workout.startedAt).toLocaleDateString('fr-FR')}</p>
       <fieldset disabled={store.readOnly.value}>
+        <label class="field">
+          Date
+          <input
+            type="date"
+            value={dateInputValue(workout.startedAt)}
+            onChange={(e) => {
+              const input = e.currentTarget
+              store.setWorkoutDate(workout.id, input.value)
+              // Saisie refusée (champ effacé) : la date enregistrée revient.
+              const saved = store.data.value.workouts.find((w) => w.id === id)
+              if (saved) input.value = dateInputValue(saved.startedAt)
+            }}
+          />
+        </label>
+        <Location workoutId={workout.id} location={workout.location} />
         <Exercises
           workout={workout}
           onCreate={() => openPage(pageHref.exerciseForWorkout('activities', workout.id))}

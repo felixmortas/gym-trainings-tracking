@@ -18,6 +18,7 @@ import {
   emptySet,
   isValidValue,
   itemForecast,
+  moveToDate,
   workoutFromTemplate,
   workoutItem,
 } from '../domain/workout'
@@ -159,6 +160,10 @@ export function createStore(
       return { ...side, [key]: values }
     })
 
+  /** La liste complétée du lieu, sans espaces autour ; vide ou déjà connu : inchangée. */
+  const withLocation = (locations: string[], name: string) =>
+    name === '' || locations.includes(name) ? locations : [...locations, name]
+
   reload()
 
   return {
@@ -246,6 +251,56 @@ export function createStore(
 
     setLocation(workoutId: Id, location: string) {
       changeWorkout(workoutId, (workout) => ({ ...workout, location }))
+    },
+
+    /** Saisie du lieu terminée : il rejoint la liste des lieux. */
+    saveLocation(workoutId: Id) {
+      const { current, workouts, locations } = data.peek()
+      const workout = current?.id === workoutId ? current : workouts.find((w) => w.id === workoutId)
+      if (!workout) return
+      const name = workout.location.trim()
+      if (name === workout.location && withLocation(locations, name) === locations) return
+      changeWorkout(workoutId, (other) => ({ ...other, location: name }))
+      change((document) => ({ locations: withLocation(document.locations, name) }))
+    },
+
+    /**
+     * Renomme un lieu de la liste, et celui de l'entraînement en cours. Les entraînements
+     * terminés ne changent pas. Nom vide ou déjà pris : rien.
+     */
+    renameLocation(from: string, to: string) {
+      const name = to.trim()
+      const { locations } = data.peek()
+      if (name === '' || locations.includes(name) || !locations.includes(from)) return
+      change((document) => ({
+        locations: document.locations.map((other) => (other === from ? name : other)),
+        current:
+          document.current?.location === from
+            ? { ...document.current, location: name }
+            : document.current,
+      }))
+    },
+
+    /** Retire un lieu de la liste, et de l'entraînement en cours. */
+    deleteLocation(name: string) {
+      change((document) => ({
+        locations: document.locations.filter((other) => other !== name),
+        current:
+          document.current?.location === name
+            ? { ...document.current, location: '' }
+            : document.current,
+      }))
+    },
+
+    /** Change le jour d'un entraînement terminé : même heure, même durée. */
+    setWorkoutDate(workoutId: Id, day: string) {
+      if (!data.peek().workouts.some((w) => w.id === workoutId)) return
+      changeWorkout(workoutId, (workout) => {
+        const startedAt = moveToDate(workout.startedAt, day)
+        if (startedAt === null) return workout
+        const endedAt = workout.endedAt! + startedAt - workout.startedAt
+        return { ...workout, startedAt, endedAt }
+      })
     },
 
     setValue(ref: SideRef, field: keyof Values, value: number | null) {
@@ -355,8 +410,13 @@ export function createStore(
     finishWorkout(workoutId: Id) {
       const { current, workouts } = data.peek()
       if (current?.id !== workoutId) return
-      const finished = { ...current, endedAt: Date.now(), rest: null }
-      change(() => ({ workouts: [...workouts, finished], current: null }))
+      const location = current.location.trim()
+      const finished = { ...current, location, endedAt: Date.now(), rest: null }
+      change((document) => ({
+        workouts: [...workouts, finished],
+        current: null,
+        locations: withLocation(document.locations, location),
+      }))
     },
 
     abandonWorkout(workoutId: Id) {

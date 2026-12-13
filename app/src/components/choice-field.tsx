@@ -15,8 +15,10 @@ export function ChoiceField(props: {
   list: readonly string[]
   value: Choice
   onChange: (value: Choice) => void
+  // Texte libre validé : champ quitté ou touche Entrée.
+  onCommit?: () => void
 }) {
-  const { label, emptyLabel, list, value, onChange } = props
+  const { label, emptyLabel, list, value, onChange, onCommit } = props
   return (
     <>
       <label class="field">
@@ -42,6 +44,7 @@ export function ChoiceField(props: {
           autocomplete="off"
           value={value.custom}
           onInput={(e) => onChange({ ...value, custom: e.currentTarget.value })}
+          onChange={onCommit}
         />
       )}
     </>
