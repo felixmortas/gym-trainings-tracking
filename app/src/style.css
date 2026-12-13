@@ -122,6 +122,16 @@ fieldset {
   min-width: 0;
 }
 
+/* Pendant l'entraînement, le nom de l'exercice ressort sur un fond teinté. */
+.title-row.tinted h3 {
+  display: grid;
+  align-content: center;
+  align-self: stretch;
+  padding: 0 0.5rem;
+  background: #3a2a1d;
+  border-radius: 0.5rem;
+}
+
 button.icon {
   display: grid;
   flex: none;

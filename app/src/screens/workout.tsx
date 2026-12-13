@@ -164,7 +164,7 @@ function Item({ workoutId, item, forecast, first, last }: ItemProps) {
   )
   return (
     <li>
-      <div class="title-row">
+      <div class="title-row tinted">
         <IconButton
           icon="delete"
           label={`Retirer l’exercice ${exercise.name}`}
