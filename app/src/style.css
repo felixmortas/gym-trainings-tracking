@@ -101,6 +101,15 @@ fieldset {
   margin-top: 0.5rem;
 }
 
+/* Un encadré par exercice. Il déborde dans la marge : la largeur du contenu ne change pas. */
+.exercises > li {
+  margin: 0.75rem -0.5rem 0;
+  padding: 0.75rem calc(0.5rem - 1px);
+  background: #171b21;
+  border: 1px solid #353c47;
+  border-radius: 0.75rem;
+}
+
 /* Nom sur la même ligne que ses boutons. */
 .title-row {
   display: flex;

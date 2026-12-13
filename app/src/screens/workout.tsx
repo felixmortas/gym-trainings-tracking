@@ -312,7 +312,7 @@ function Exercises({
 }) {
   return (
     <>
-      <ul class="list">
+      <ul class="list exercises">
         {workout.items.map((item, index) => (
           <Item
             key={item.id}

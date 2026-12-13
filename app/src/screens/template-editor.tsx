@@ -135,7 +135,7 @@ export function TemplateEditor({ id }: { id: string | null }) {
           />
         </label>
 
-        <ul class="list">
+        <ul class="list exercises">
           {lines.map(({ item, exercise }, position) => (
             <li key={item.key}>
               <div class="title-row">
