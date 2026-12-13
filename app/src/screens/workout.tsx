@@ -2,20 +2,20 @@ import { useState } from 'preact/hooks'
 import { ChoiceField, fromChoice, toChoice } from '../components/choice-field'
 import { Confirm } from '../components/confirm'
 import { ExercisePicker } from '../components/exercise-picker'
+import { IconButton } from '../components/icon-button'
 import { RestTimer } from '../components/rest-timer'
+import { SetTypeField } from '../components/set-type-field'
 import { TimingFields } from '../components/timing-fields'
 import { useNow } from '../components/use-now'
 import type {
   Exercise,
   Feeling,
-  SetType,
   Values,
   Workout,
   WorkoutItem,
 } from '../domain/app-data'
 import { formatDecimal } from '../domain/decimal'
 import {
-  setTypeLabels,
   tempoPhases,
   timingFrom,
   timingText,
@@ -106,7 +106,7 @@ function Details({ exercise }: { exercise: DeepReadonly<Exercise> }) {
   const { equipment, brand, instructions } = exercise
   if (!equipment && !brand && !instructions) return null
   return (
-    <details>
+    <details class="about">
       <summary>Détails</summary>
       {equipment && <p>Équipement : {equipment}</p>}
       {brand && <p>Marque : {brand}</p>}
@@ -153,54 +153,81 @@ type ItemProps = {
 function Item({ workoutId, item, forecast, first, last }: ItemProps) {
   const { exercise } = item
   const fields = valueFields[exercise.notation]
+  const unilateral = exercise.laterality === 'unilateral'
+  // Cases vides qui gardent les valeurs alignées sous les mêmes colonnes.
+  const lead = (
+    <>
+      <span class="cell-remove" />
+      <span class="cell-number" />
+      <span class="cell-type" />
+    </>
+  )
   return (
     <li>
-      <h3>{exercise.name}</h3>
+      <div class="title-row">
+        <IconButton
+          icon="delete"
+          label={`Retirer l’exercice ${exercise.name}`}
+          onClick={() => store.removeExercise(workoutId, item.id)}
+        />
+        <h3>{exercise.name}</h3>
+        <IconButton
+          icon="up"
+          label={`Monter ${exercise.name}`}
+          disabled={first}
+          onClick={() => store.moveExercise(workoutId, item.id, -1)}
+        />
+        <IconButton
+          icon="down"
+          label={`Descendre ${exercise.name}`}
+          disabled={last}
+          onClick={() => store.moveExercise(workoutId, item.id, 1)}
+        />
+      </div>
       <Details exercise={exercise} />
       <Timing workoutId={workoutId} item={item} />
       {item.sets.length > 0 && (
         <div class="workout-set workout-head" aria-hidden="true">
-          <span />
+          {lead}
+          {unilateral && <span class="cell-side" />}
           <span class="values">
             {fields.map((field) => (
               <span key={field}>{valueLabels[field]}</span>
             ))}
           </span>
-          <span>Fait</span>
+          <span class="cell-done">Fait</span>
         </div>
       )}
       {item.sets.map((set, index) => (
         <div key={set.id}>
-          <div class="set">
-            <span>Série {index + 1}</span>
-            <select
-              aria-label={`Type de la série ${index + 1}`}
-              value={set.type}
-              onChange={(e) =>
-                store.setSetType(workoutId, item.id, set.id, e.currentTarget.value as SetType)
-              }
-            >
-              {Object.entries(setTypeLabels).map(([type, label]) => (
-                <option key={type} value={type}>
-                  {label}
-                </option>
-              ))}
-            </select>
-            <button
-              type="button"
-              aria-label={`Retirer la série ${index + 1}`}
-              onClick={() => store.removeSet(workoutId, item.id, set.id)}
-            >
-              ×
-            </button>
-          </div>
           {set.sides.map((side, sideIndex) => {
             const ref = { workoutId, itemId: item.id, setId: set.id, side: sideIndex }
-            const sideLabel = set.sides.length > 1 ? sideLabels[sideIndex] : ''
+            const sideLabel = unilateral ? sideLabels[sideIndex] : ''
             const name = `Série ${index + 1} ${sideLabel}`.trim()
             return (
               <div key={sideIndex} class="workout-set">
-                <span>{sideLabel}</span>
+                {sideIndex === 0 ? (
+                  <>
+                    <span class="cell-remove">
+                      <IconButton
+                        icon="remove"
+                        label={`Retirer la série ${index + 1}`}
+                        onClick={() => store.removeSet(workoutId, item.id, set.id)}
+                      />
+                    </span>
+                    <span class="cell-number">{index + 1}</span>
+                    <span class="cell-type">
+                      <SetTypeField
+                        label={`Type de la série ${index + 1}`}
+                        value={set.type}
+                        onChange={(type) => store.setSetType(workoutId, item.id, set.id, type)}
+                      />
+                    </span>
+                  </>
+                ) : (
+                  lead
+                )}
+                {unilateral && <span class="cell-side">{sideLabel}</span>}
                 <span class="values">
                   {fields.map((field) => (
                     <ValueInput
@@ -214,7 +241,7 @@ function Item({ workoutId, item, forecast, first, last }: ItemProps) {
                     />
                   ))}
                 </span>
-                <label class="done">
+                <label class="cell-done done">
                   <input
                     type="checkbox"
                     aria-label={`${name} : réalisé`}
@@ -226,15 +253,16 @@ function Item({ workoutId, item, forecast, first, last }: ItemProps) {
             )
           })}
           <details class="estimate">
-            <summary>Estimé</summary>
+            <summary>Prochaine fois</summary>
             {set.sides.map((side, sideIndex) => {
               const ref = { workoutId, itemId: item.id, setId: set.id, side: sideIndex }
-              const sideLabel = set.sides.length > 1 ? sideLabels[sideIndex] : ''
+              const sideLabel = unilateral ? sideLabels[sideIndex] : ''
               const name = `Série ${index + 1} ${sideLabel}`.trim()
               const estimate = estimateOf(side)
               return (
                 <div key={sideIndex} class="workout-set">
-                  <span>{sideLabel}</span>
+                  {lead}
+                  {unilateral && <span class="cell-side">{sideLabel}</span>}
                   <span class="values">
                     {fields.map((field) => (
                       <ValueInput
@@ -242,18 +270,19 @@ function Item({ workoutId, item, forecast, first, last }: ItemProps) {
                         notation={exercise.notation}
                         field={field}
                         value={estimate[field]}
-                        label={`${name} : ${valueLabels[field]} estimé`}
+                        label={`${name} : ${valueLabels[field]} prochaine fois`}
                         onValue={(value) => store.setEstimate(ref, field, value)}
                       />
                     ))}
                   </span>
+                  <span class="cell-done" />
                 </div>
               )
             })}
           </details>
         </div>
       ))}
-      <button type="button" class="wide" onClick={() => store.addSet(workoutId, item.id)}>
+      <button type="button" class="add wide" onClick={() => store.addSet(workoutId, item.id)}>
         Ajouter une série
       </button>
       <div class="actions" role="group" aria-label="Ressenti">
@@ -261,31 +290,13 @@ function Item({ workoutId, item, forecast, first, last }: ItemProps) {
           <button
             key={feeling}
             type="button"
+            class={`feeling ${feeling}`}
             aria-pressed={item.feeling === feeling}
             onClick={() => store.toggleFeeling(workoutId, item.id, feeling)}
           >
             {feelingLabels[feeling]}
           </button>
         ))}
-      </div>
-      <div class="actions item-actions">
-        <button
-          type="button"
-          disabled={first}
-          onClick={() => store.moveExercise(workoutId, item.id, -1)}
-        >
-          Monter
-        </button>
-        <button
-          type="button"
-          disabled={last}
-          onClick={() => store.moveExercise(workoutId, item.id, 1)}
-        >
-          Descendre
-        </button>
-        <button type="button" onClick={() => store.removeExercise(workoutId, item.id)}>
-          Retirer l’exercice
-        </button>
       </div>
     </li>
   )

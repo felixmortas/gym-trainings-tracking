@@ -85,13 +85,6 @@ fieldset {
   border: 0;
 }
 
-.timing {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  align-items: end;
-  column-gap: 0.75rem;
-}
-
 .list {
   margin: 0;
   padding: 0;
@@ -108,21 +101,88 @@ fieldset {
   margin-top: 0.5rem;
 }
 
-/* Trois boutons sur 360 px sans couper les mots. */
-.item-actions button {
-  padding-inline: 0.25rem;
+/* Nom sur la même ligne que ses boutons. */
+.title-row {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.title-row h3 {
+  flex: 1;
+  min-width: 0;
+}
+
+button.icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.75rem;
+  padding: 0;
+}
+
+.icon svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+button.danger {
+  color: #ff6b6b;
+}
+
+button.add,
+.add select {
+  color: #4ade80;
+}
+
+.add option {
+  color: #f2f2f2;
+}
+
+.actions.end {
+  justify-content: flex-end;
 }
 
 .set {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: 0.375rem;
   margin: 0.5rem 0;
 }
 
-.set select {
-  flex: 1;
-  min-width: 0;
+/* Carré : la lettre, et la liste native transparente par-dessus. */
+.set-type {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  background: #1b1f26;
+  border: 1px solid #353c47;
+  border-radius: 0.5rem;
+}
+
+.set-type select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  padding: 0;
+  opacity: 0;
+}
+
+.set-type:focus-within {
+  outline: 2px solid #ff7a1a;
+}
+
+fieldset:disabled .set-type {
+  opacity: 0.5;
 }
 
 .wide {
@@ -158,21 +218,41 @@ summary {
   border-bottom: 1px solid #353c47;
 }
 
+/* Pause finie : le fond clignote, toujours opaque au-dessus de la page. */
 .rest-timer.over {
-  color: #4ade80;
+  color: #111418;
+  background: #4ade80;
   animation: blink 1s step-end infinite;
 }
 
-/* Seuls les chiffres : le fond reste opaque au-dessus de la page. */
 @keyframes blink {
   50% {
-    color: transparent;
+    color: #f2f2f2;
+    background: #1b1f26;
   }
 }
 
 /* Prévisionnel. */
 .workout-set input::placeholder {
   color: #858d9a;
+}
+
+.about summary,
+.estimate summary {
+  text-align: center;
+}
+
+/* Libellé sous le champ ; il passe à la ligne plutôt que de déborder. */
+.phase {
+  display: grid;
+  align-content: start;
+  gap: 0.25rem;
+  text-align: center;
+}
+
+.phase small {
+  font-size: 0.65rem;
+  color: #9aa3af;
 }
 
 .estimate summary {
@@ -184,13 +264,39 @@ summary {
   white-space: pre-line;
 }
 
-/* Tient sur 360 px : seule la colonne des valeurs se rétrécit. */
+/* Une série par ligne, sur 360 px : seule la colonne des valeurs se rétrécit. */
 .workout-set {
-  display: grid;
-  grid-template-columns: 2rem minmax(0, 1fr) 2.5rem;
+  display: flex;
   align-items: center;
   gap: 0.375rem;
   margin-top: 0.5rem;
+}
+
+.workout-set > .values {
+  flex: 1;
+  min-width: 0;
+}
+
+.cell-remove {
+  flex: none;
+  width: 2.5rem;
+}
+
+.cell-number,
+.cell-side {
+  flex: none;
+  width: 1rem;
+  text-align: center;
+}
+
+.cell-type {
+  flex: none;
+  width: 2.75rem;
+}
+
+.cell-done {
+  flex: none;
+  width: 2rem;
 }
 
 .workout-head {
@@ -277,9 +383,30 @@ summary {
   text-align: left;
 }
 
-button[aria-pressed='true'] {
-  border-color: #ff7a1a;
-  color: #ff7a1a;
+.feeling.easy {
+  --feeling: #7dd3fc;
+}
+
+.feeling.ok {
+  --feeling: #4ade80;
+}
+
+.feeling.hard {
+  --feeling: #ff6b6b;
+}
+
+span.feeling {
+  color: var(--feeling);
+}
+
+button.feeling {
+  border-color: var(--feeling);
+  color: var(--feeling);
+}
+
+button.feeling[aria-pressed='true'] {
+  background: var(--feeling);
+  color: #111418;
 }
 
 h1,

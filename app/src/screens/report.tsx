@@ -1,6 +1,7 @@
 import { Fragment } from 'preact'
 import { useState } from 'preact/hooks'
 import { Confirm } from '../components/confirm'
+import { IconButton } from '../components/icon-button'
 import { formatDecimal, formatMass } from '../domain/decimal'
 import { setTypeLabels } from '../domain/exercise'
 import { workoutReport } from '../domain/report'
@@ -83,7 +84,12 @@ export function Report({ id }: { id: string }) {
             <li key={item.id}>
               <h3>{item.exercise.name}</h3>
               <div>
-                {item.feeling && `Ressenti : ${feelingLabels[item.feeling]} · `}
+                {item.feeling && (
+                  <>
+                    <span class={`feeling ${item.feeling}`}>{feelingLabels[item.feeling]}</span>
+                    {' · '}
+                  </>
+                )}
                 {formatMass(item.massKg)}
               </div>
               <table class="report-sets">
@@ -119,18 +125,25 @@ export function Report({ id }: { id: string }) {
         })}
       </ul>
 
-      <div class="actions">
-        <button type="button" disabled={readOnly} onClick={() => openPage(pageHref.edit(id))}>
-          Modifier
-        </button>
-        <button type="button" disabled={readOnly} onClick={() => setDeleting(true)}>
-          Supprimer
-        </button>
+      <div class="actions end">
+        <IconButton
+          icon="edit"
+          label="Modifier l’entraînement"
+          disabled={readOnly}
+          onClick={() => openPage(pageHref.edit(id))}
+        />
+        <IconButton
+          icon="delete"
+          label="Supprimer l’entraînement"
+          disabled={readOnly}
+          onClick={() => setDeleting(true)}
+        />
       </div>
       {deleting && (
         <Confirm
           message={`Supprimer l’entraînement « ${report.name} » ?`}
           confirmLabel="Supprimer"
+          danger
           onConfirm={remove}
           onCancel={() => setDeleting(false)}
         />

@@ -1,10 +1,11 @@
 import { signal } from '@preact/signals'
 import { useState } from 'preact/hooks'
 import { ExercisePicker } from '../components/exercise-picker'
+import { IconButton } from '../components/icon-button'
+import { SetTypeField } from '../components/set-type-field'
 import { TimingFields } from '../components/timing-fields'
 import type { SetType, TemplateItem } from '../domain/app-data'
 import {
-  setTypeLabels,
   templateItemFor,
   timingFrom,
   timingText,
@@ -84,6 +85,13 @@ export function TemplateEditor({ id }: { id: string | null }) {
     return exercise ? [{ item, exercise }] : []
   })
 
+  // Échange deux exercices voisins parmi ceux affichés.
+  function move(index: number, offset: -1 | 1) {
+    const items = lines.map((line) => line.item)
+    ;[items[index], items[index + offset]] = [items[index + offset]!, items[index]!]
+    update({ items })
+  }
+
   function createExercise() {
     draft.value = current
     openPage(pageHref.exerciseForTemplate)
@@ -128,42 +136,52 @@ export function TemplateEditor({ id }: { id: string | null }) {
         </label>
 
         <ul class="list">
-          {lines.map(({ item, exercise }) => (
+          {lines.map(({ item, exercise }, position) => (
             <li key={item.key}>
-              <h3>{exercise.name}</h3>
+              <div class="title-row">
+                <IconButton
+                  icon="delete"
+                  label={`Retirer l’exercice ${exercise.name}`}
+                  onClick={() => update({ items: current.items.filter((i) => i.key !== item.key) })}
+                />
+                <h3>{exercise.name}</h3>
+                <IconButton
+                  icon="up"
+                  label={`Monter ${exercise.name}`}
+                  disabled={position === 0}
+                  onClick={() => move(position, -1)}
+                />
+                <IconButton
+                  icon="down"
+                  label={`Descendre ${exercise.name}`}
+                  disabled={position === lines.length - 1}
+                  onClick={() => move(position, 1)}
+                />
+              </div>
               {item.sets.map((set, index) => (
                 <div key={set.key} class="set">
-                  {index + 1}
-                  <select
-                    aria-label={`Type de la série ${index + 1}`}
-                    value={set.type}
-                    onChange={(e) => {
-                      const type = e.currentTarget.value as SetType
-                      updateItem(item.key, {
-                        sets: item.sets.map((s) => (s.key === set.key ? { ...s, type } : s)),
-                      })
-                    }}
-                  >
-                    {Object.entries(setTypeLabels).map(([type, label]) => (
-                      <option key={type} value={type}>
-                        {label}
-                      </option>
-                    ))}
-                  </select>
-                  <button
-                    type="button"
-                    aria-label={`Retirer la série ${index + 1}`}
+                  <IconButton
+                    icon="remove"
+                    label={`Retirer la série ${index + 1}`}
                     onClick={() =>
                       updateItem(item.key, { sets: item.sets.filter((s) => s.key !== set.key) })
                     }
-                  >
-                    ×
-                  </button>
+                  />
+                  <span class="cell-number">{index + 1}</span>
+                  <SetTypeField
+                    label={`Type de la série ${index + 1}`}
+                    value={set.type}
+                    onChange={(type) =>
+                      updateItem(item.key, {
+                        sets: item.sets.map((s) => (s.key === set.key ? { ...s, type } : s)),
+                      })
+                    }
+                  />
                 </div>
               ))}
               <button
                 type="button"
-                class="wide"
+                class="add wide"
                 onClick={() =>
                   updateItem(item.key, {
                     sets: [...item.sets, { key: crypto.randomUUID(), type: 'normal' }],
@@ -177,14 +195,6 @@ export function TemplateEditor({ id }: { id: string | null }) {
                 fallback={timingText(exercise)}
                 onChange={(timing) => updateItem(item.key, { timing })}
               />
-              <div class="actions">
-                <button
-                  type="button"
-                  onClick={() => update({ items: current.items.filter((i) => i.key !== item.key) })}
-                >
-                  Retirer l’exercice
-                </button>
-              </div>
             </li>
           ))}
         </ul>

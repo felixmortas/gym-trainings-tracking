@@ -53,6 +53,15 @@ export const setTypeLabels = {
   failure: 'Échec',
 }
 
+/** Lettre affichée sur le bouton du type de série. */
+export const setTypeLetters: Record<keyof typeof setTypeLabels, string> = {
+  normal: 'N',
+  warmup: 'W',
+  drop: 'D',
+  amrap: 'A',
+  failure: 'E',
+}
+
 export const tempoLabels: Record<keyof Tempo, string> = {
   eccentric: 'Excentrique',
   bottom: 'Pause en bas',

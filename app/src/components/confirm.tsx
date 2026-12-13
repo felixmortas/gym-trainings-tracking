@@ -4,12 +4,14 @@ import { useLayoutEffect, useRef } from 'preact/hooks'
 type Props = {
   message: ComponentChildren
   confirmLabel: string
+  // Suppression : bouton rouge.
+  danger?: boolean
   onConfirm: () => void
   onCancel: () => void
 }
 
 // Monté = ouvert. Échap et le bouton retour d'Android annulent.
-export function Confirm({ message, confirmLabel, onConfirm, onCancel }: Props) {
+export function Confirm({ message, confirmLabel, danger, onConfirm, onCancel }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   useLayoutEffect(() => dialog.current!.showModal(), [])
 
@@ -20,7 +22,7 @@ export function Confirm({ message, confirmLabel, onConfirm, onCancel }: Props) {
         <button type="button" onClick={onCancel}>
           Annuler
         </button>
-        <button type="button" class="primary" onClick={onConfirm}>
+        <button type="button" class={danger ? 'danger' : 'primary'} onClick={onConfirm}>
           {confirmLabel}
         </button>
       </div>

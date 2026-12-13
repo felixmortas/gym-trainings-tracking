@@ -5,8 +5,6 @@ Application personnelle de musculation, en PWA : Preact + Vite + TypeScript. Min
 ## Documents de référence
 - Spec fonctionnelle : `docs/muscu-app-initial-specs.md`
 - Architecture (invariants AD-1 à AD-9) : `_bmad-output/planning-artifacts/architecture/architecture-epilog-2026-12-12/ARCHITECTURE-SPINE.md`. Lire uniquement la section utile à la story.
-- Epics et stories : `_bmad-output/planning-artifacts/epics.md`
-- Statut des stories : `_bmad-output/implementation-artifacts/sprint-status.yaml`
 - Installation sur téléphone : `README.md`
 
 ## Règles

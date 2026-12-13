@@ -8,7 +8,7 @@ type Props = {
 /** Liste « Ajouter un exercice » : les exercices enregistrés, ou la création d'un nouveau. */
 export function ExercisePicker({ onChoose, onCreate }: Props) {
   return (
-    <label class="field">
+    <label class="field add">
       Ajouter un exercice
       <select
         value=""

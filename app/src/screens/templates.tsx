@@ -1,5 +1,6 @@
 import { useState } from 'preact/hooks'
 import { Confirm } from '../components/confirm'
+import { IconButton } from '../components/icon-button'
 import { templatesUsing } from '../domain/exercise'
 import { templateHistory } from '../domain/workout'
 import { openPage, pageHref } from '../router'
@@ -31,14 +32,17 @@ export function Templates() {
     return `Réalisée ${count} fois${last}`
   }
 
-  const actions = (kind: Pending['kind'], id: string, edit: () => void) => (
-    <div class="actions">
-      <button type="button" disabled={readOnly} onClick={edit}>
-        Modifier
-      </button>
-      <button type="button" disabled={readOnly} onClick={() => setPending({ kind, id })}>
-        Supprimer
-      </button>
+  // Nom à gauche, modifier et supprimer collés à droite.
+  const titleRow = (kind: Pending['kind'], id: string, name: string, edit: () => void) => (
+    <div class="title-row">
+      <h3>{name}</h3>
+      <IconButton icon="edit" label={`Modifier ${name}`} disabled={readOnly} onClick={edit} />
+      <IconButton
+        icon="delete"
+        label={`Supprimer ${name}`}
+        disabled={readOnly}
+        onClick={() => setPending({ kind, id })}
+      />
     </div>
   )
 
@@ -68,6 +72,7 @@ export function Templates() {
           </>
         }
         confirmLabel="Supprimer"
+        danger
         onConfirm={() => {
           if (kind === 'exercise') store.deleteExercise(id)
           else store.deleteTemplate(id)
@@ -100,7 +105,7 @@ export function Templates() {
       <ul class="list">
         {templates.map((t) => (
           <li key={t.id}>
-            <h3>{t.name}</h3>
+            {titleRow('template', t.id, t.name, () => editTemplate(t.id))}
             <div>
               {t.items.length} exercice{t.items.length > 1 ? 's' : ''}
             </div>
@@ -113,7 +118,6 @@ export function Templates() {
             >
               Démarrer
             </button>
-            {actions('template', t.id, () => editTemplate(t.id))}
           </li>
         ))}
       </ul>
@@ -123,8 +127,7 @@ export function Templates() {
       <ul class="list">
         {exercises.map((e) => (
           <li key={e.id}>
-            <h3>{e.name}</h3>
-            {actions('exercise', e.id, () => openPage(pageHref.exercise(e.id)))}
+            {titleRow('exercise', e.id, e.name, () => openPage(pageHref.exercise(e.id)))}
           </li>
         ))}
       </ul>
