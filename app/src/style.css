@@ -270,12 +270,9 @@ summary {
   border-radius: 0.5rem;
 }
 
-.set-box > details {
-  margin-top: 0.25rem;
-}
-
-/* La dernière fois : grisée, rien à saisir. */
-.workout-set.past {
+/* La dernière et la prochaine fois : mêmes lignes grisées, seule la prochaine se saisit. */
+.workout-set.past,
+.workout-set.next {
   font-size: 0.85rem;
   text-align: center;
   color: #858d9a;
@@ -301,8 +298,7 @@ summary {
   color: #858d9a;
 }
 
-.about summary,
-.estimate summary {
+.about summary {
   text-align: center;
 }
 
@@ -316,11 +312,6 @@ summary {
 
 .phase small {
   font-size: 0.65rem;
-  color: #9aa3af;
-}
-
-.estimate summary {
-  font-size: 0.8rem;
   color: #9aa3af;
 }
 
@@ -382,6 +373,17 @@ summary {
 .values input {
   padding: 0.75rem 0.25rem;
   text-align: center;
+}
+
+/* Un simple pointillé signale la saisie. */
+.workout-set.next input {
+  padding: 0.25rem;
+  color: inherit;
+  background: none;
+  border-width: 0 0 1px;
+  border-style: dashed;
+  border-color: #4a5260;
+  border-radius: 0;
 }
 
 .done {

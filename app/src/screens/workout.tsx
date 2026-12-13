@@ -66,9 +66,10 @@ function ValueInput(props: {
   value: number | undefined
   label: string
   placeholder?: number
+  emptyText?: string // affiché sans valeur ni prévisionnel
   onValue: (value: number | null) => void
 }) {
-  const { notation, field, value = null, label, placeholder = null, onValue } = props
+  const { notation, field, value = null, label, placeholder = null, emptyText, onValue } = props
   const [text, setText] = useState(() => formatDecimal(value))
   const [focused, setFocused] = useState(false)
   // Pendant la saisie, le texte tapé reste : un estimé effacé ne se re-remplit pas sous les
@@ -83,7 +84,7 @@ function ValueInput(props: {
       inputMode="decimal"
       autocomplete="off"
       aria-label={label}
-      placeholder={formatDecimal(placeholder)}
+      placeholder={formatDecimal(placeholder) || emptyText}
       value={shown}
       onFocus={() => {
         setText(shown)
@@ -282,34 +283,32 @@ function Item({ workoutId, item, last, first, final }: ItemProps) {
               </div>
             )
           })}
-          <details class="estimate">
-            <summary>Prochaine fois</summary>
-            {set.sides.map((side, sideIndex) => {
-              const ref = { workoutId, itemId: item.id, setId: set.id, side: sideIndex }
-              const sideLabel = unilateral ? sideLabels[sideIndex] : ''
-              const name = `Série ${index + 1} ${sideLabel}`.trim()
-              const estimate = estimateOf(side)
-              return (
-                <div key={sideIndex} class="workout-set">
-                  {lead}
-                  {unilateral && <span class="cell-side">{sideLabel}</span>}
-                  <span class="values">
-                    {fields.map((field) => (
-                      <ValueInput
-                        key={field}
-                        notation={exercise.notation}
-                        field={field}
-                        value={estimate[field]}
-                        label={`${name} : ${valueLabels[field]} prochaine fois`}
-                        onValue={(value) => store.setEstimate(ref, field, value)}
-                      />
-                    ))}
-                  </span>
-                  <span class="cell-done" />
-                </div>
-              )
-            })}
-          </details>
+          {set.sides.map((side, sideIndex) => {
+            const ref = { workoutId, itemId: item.id, setId: set.id, side: sideIndex }
+            const sideLabel = unilateral ? sideLabels[sideIndex] : ''
+            const name = `Série ${index + 1} ${sideLabel}`.trim()
+            const estimate = estimateOf(side)
+            return (
+              <div key={`next-${sideIndex}`} class="workout-set next">
+                <span class="cell-lead">{sideIndex === 0 && 'Prochaine fois'}</span>
+                {unilateral && <span class="cell-side">{sideLabel}</span>}
+                <span class="values">
+                  {fields.map((field) => (
+                    <ValueInput
+                      key={field}
+                      notation={exercise.notation}
+                      field={field}
+                      value={estimate[field]}
+                      emptyText="—"
+                      label={`${name} : ${valueLabels[field]} prochaine fois`}
+                      onValue={(value) => store.setEstimate(ref, field, value)}
+                    />
+                  ))}
+                </span>
+                <span class="cell-done" />
+              </div>
+            )
+          })}
         </div>
       ))}
       <button type="button" class="add wide" onClick={() => store.addSet(workoutId, item.id)}>
