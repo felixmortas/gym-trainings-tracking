@@ -1,26 +1,124 @@
+/* Thème « Vice by night » : couchant, néons, palmiers. */
 :root {
+  --night: #12061f;
+  --panel: #211038;
+  --panel-hi: #2d1650;
+  --line: #52307c;
+  --text: #fbf3ff;
+  --muted: #bba6d8;
+  --pink: #ff3d9a;
+  --orange: #ffa245;
+  --cyan: #35e6e0;
+  --mint: #4dffa6;
+  --red: #ff6b7d;
+  --sunset: linear-gradient(100deg, #ff3d9a, #ff6f6b 55%, #ffb347);
+  /* Polices condensées déjà présentes sur le téléphone : rien à télécharger. */
+  --display: 'Avenir Next Condensed', 'Roboto Condensed', sans-serif-condensed, 'Arial Narrow',
+    system-ui, sans-serif;
   color-scheme: dark;
   font-family: system-ui, sans-serif;
-  background: #000000;
-  color: #f2f2f2;
+  background: var(--night);
+  color: var(--text);
 }
 
 body {
   margin: 0;
 }
 
+/* Ciel du soir, fixe derrière la page. */
+body::before,
+body::after {
+  content: '';
+  position: fixed;
+  z-index: -1;
+  pointer-events: none;
+}
+
+body::before {
+  inset: 0;
+  background:
+    radial-gradient(120% 45% at 85% 0%, rgb(255 61 154 / 0.38), transparent 70%),
+    radial-gradient(90% 35% at 0% 12%, rgb(53 230 224 / 0.16), transparent 70%),
+    linear-gradient(180deg, #2a0f4a 0%, var(--night) 45%, #1d0930 75%, #4a1650 100%);
+}
+
+/* Palmiers en ombre chinoise dans les coins du bas. */
+body::after {
+  inset: auto 0 3rem;
+  height: 45vh;
+  background:
+    url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20200%20300%27%3E%3Cg%20fill%3D%27%2307020f%27%3E%3Cpath%20d%3D%27M92%20300C100%20220%20101%20160%2092%2092l11-3c16%2066%2019%20135%2013%20211z%27/%3E%3Cpath%20d%3D%27M98%2092C70%2062%2036%2062%208%2092c32-12%2058-8%2090%208zM98%2092C80%2052%2052%2032%2016%2034c30%2010%2052%2030%2078%2062zM98%2092c-2-42%2014-68%2048-82-20%2022-32%2048-40%2084zM98%2092c22-34%2054-44%2090-30-32%200-58%2012-84%2036zM98%2092c34-6%2062%2010%2078%2044-24-22-48-32-78-36zM96%2094c-30%202-52%2020-62%2052%2018-24%2038-38%2066-44z%27/%3E%3C/g%3E%3C/svg%3E") left -3rem bottom / auto 100% no-repeat,
+    url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20200%20300%27%3E%3Cg%20fill%3D%27%2307020f%27%3E%3Cpath%20d%3D%27M92%20300C100%20220%20101%20160%2092%2092l11-3c16%2066%2019%20135%2013%20211z%27/%3E%3Cpath%20d%3D%27M98%2092C70%2062%2036%2062%208%2092c32-12%2058-8%2090%208zM98%2092C80%2052%2052%2032%2016%2034c30%2010%2052%2030%2078%2062zM98%2092c-2-42%2014-68%2048-82-20%2022-32%2048-40%2084zM98%2092c22-34%2054-44%2090-30-32%200-58%2012-84%2036zM98%2092c34-6%2062%2010%2078%2044-24-22-48-32-78-36zM96%2094c-30%202-52%2020-62%2052%2018-24%2038-38%2066-44z%27/%3E%3C/g%3E%3C/svg%3E") right -4rem bottom / auto 72% no-repeat;
+  opacity: 0.75;
+}
+
+/* Soleil rétro rayé, derrière le titre. */
+main::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: 0.5rem;
+  right: -2rem;
+  width: 11rem;
+  height: 11rem;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #ffd36b, #ff3d9a 75%);
+  mask-image:
+    linear-gradient(#000 45%, transparent 100%),
+    repeating-linear-gradient(#000 0 0.7rem, transparent 0.7rem 0.95rem);
+  mask-composite: intersect;
+  opacity: 0.3;
+  pointer-events: none;
+}
+
 main {
+  position: relative;
+  isolation: isolate;
+  overflow-x: clip;
   padding: 1rem 1rem 5rem;
 }
 
+h1,
+h2,
+h3 {
+  font-family: var(--display);
+  font-style: italic;
+  text-transform: uppercase;
+}
+
 h1 {
+  width: fit-content;
+  max-width: 100%;
   margin: 0;
-  font-size: 1.5rem;
+  padding-right: 0.2em;
+  font-size: 2.1rem;
+  font-weight: 900;
+  line-height: 1.15;
+  background: linear-gradient(180deg, #fff 15%, #ffc2e2 45%, #ff3d9a 70%, #ffa245);
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 2px 0 #3b0d52) drop-shadow(0 0 10px rgb(255 61 154 / 0.55));
 }
 
 h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
   margin: 2rem 0 0.75rem;
-  font-size: 1.1rem;
+  font-size: 1.3rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: var(--cyan);
+  text-shadow: 0 0 10px rgb(53 230 224 / 0.6);
+}
+
+/* Trait néon après les intertitres. */
+h2::after {
+  content: '';
+  flex: 1;
+  height: 2px;
+  background: linear-gradient(90deg, var(--cyan), transparent);
+  box-shadow: 0 0 8px var(--cyan);
 }
 
 input,
@@ -30,17 +128,44 @@ button {
   box-sizing: border-box;
   font: inherit;
   color: inherit;
-  background: #1F1B18;
-  border: 1px solid #353c47;
-  border-radius: 0.5rem;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 0.875rem 0.25rem;
   padding: 0.75rem 1rem;
+}
+
+button {
+  font-family: var(--display);
+  font-weight: 700;
+  font-style: italic;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  background: linear-gradient(180deg, var(--panel-hi), var(--panel));
+  box-shadow: 0 3px 10px rgb(0 0 0 / 0.35);
+}
+
+button:not(:disabled):active {
+  transform: translateY(1px);
+  filter: brightness(1.25);
+}
+
+input:not([type='checkbox']):focus,
+textarea:focus,
+select:focus {
+  border-color: var(--cyan);
+  box-shadow: 0 0 10px rgb(53 230 224 / 0.45);
+}
+
+option {
+  color: var(--text);
+  background: var(--panel);
 }
 
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible,
 button:focus-visible {
-  outline: 2px solid #ff7a1a;
+  outline: 2px solid var(--cyan);
 }
 
 input:disabled,
@@ -51,9 +176,11 @@ button:disabled {
 }
 
 button.primary {
-  background: #ff7a1a;
-  border-color: #ff7a1a;
-  color: #111418;
+  font-weight: 800;
+  background: var(--sunset);
+  border-color: #ff9ac4;
+  color: #1c0626;
+  box-shadow: 0 0 16px rgb(255 61 154 / 0.5);
 }
 
 .field {
@@ -93,8 +220,19 @@ fieldset {
 
 .list > li {
   padding: 0.75rem 0;
-  border-bottom: 1px solid #353c47;
+  border-bottom: 1px solid var(--line);
   overflow-wrap: anywhere;
+}
+
+/* Séances, exercices, entraînements et détail : des cartes à liseré couchant. */
+.list:not(.exercises, .locations) > li {
+  margin: 0 -0.5rem 0.625rem;
+  padding: 0.75rem 0.5rem 0.75rem calc(0.5rem - 3px);
+  background: rgb(38 18 66 / 0.88);
+  border: 0;
+  border-left: 3px solid var(--pink);
+  border-radius: 1rem 0.25rem;
+  box-shadow: 0 6px 16px rgb(0 0 0 / 0.35);
 }
 
 .list > li > .actions {
@@ -105,9 +243,11 @@ fieldset {
 .exercises > li {
   margin: 0.75rem -0.5rem 0;
   padding: 0.75rem calc(0.5rem - 1px);
-  background: #1F1B18;
-  border: 1px solid #353c47;
-  border-radius: 0.75rem;
+  background: rgb(33 16 56 / 0.94);
+  border: 1px solid var(--line);
+  border-top-color: var(--pink);
+  border-radius: 1.25rem 0.25rem;
+  box-shadow: 0 8px 22px rgb(0 0 0 / 0.45);
 }
 
 /* Nom sur la même ligne que ses boutons. */
@@ -128,8 +268,8 @@ fieldset {
   align-content: center;
   align-self: stretch;
   padding: 0 0.5rem;
-  background: #3a2a1d;
-  border-radius: 0.5rem;
+  background: linear-gradient(100deg, rgb(255 61 154 / 0.42), rgb(255 162 69 / 0.14));
+  border-radius: 0.875rem 0.25rem;
 }
 
 button.icon {
@@ -152,16 +292,21 @@ button.icon {
 }
 
 button.danger {
-  color: #ff6b6b;
+  color: var(--red);
 }
 
 button.add,
 .add select {
-  color: #4ade80;
+  color: var(--mint);
+}
+
+button.add {
+  border-style: dashed;
+  border-color: var(--mint);
 }
 
 .add option {
-  color: #f2f2f2;
+  color: var(--text);
 }
 
 .actions.end {
@@ -183,9 +328,12 @@ button.add,
   place-items: center;
   width: 2.75rem;
   height: 2.75rem;
-  background: #1F1B18;
-  border: 1px solid #353c47;
-  border-radius: 0.5rem;
+  font-family: var(--display);
+  font-weight: 800;
+  color: var(--cyan);
+  background: var(--panel-hi);
+  border: 1px solid var(--line);
+  border-radius: 0.875rem 0.25rem;
 }
 
 .set-type select {
@@ -197,7 +345,7 @@ button.add,
 }
 
 .set-type:focus-within {
-  outline: 2px solid #ff7a1a;
+  outline: 2px solid var(--cyan);
 }
 
 fieldset:disabled .set-type {
@@ -211,7 +359,11 @@ fieldset:disabled .set-type {
 
 .chrono {
   margin-right: 1rem;
-  font-size: 1.5rem;
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: 1.75rem;
+  color: var(--cyan);
+  text-shadow: 0 0 10px rgb(53 230 224 / 0.7);
   font-variant-numeric: tabular-nums;
 }
 
@@ -231,23 +383,29 @@ summary {
   margin: -1rem -1rem 1rem;
   padding: 0.5rem;
   text-align: center;
+  font-family: var(--display);
+  font-weight: 800;
   font-size: 2rem;
   font-variant-numeric: tabular-nums;
-  background: #1F1B18;
-  border-bottom: 1px solid #353c47;
+  color: var(--cyan);
+  text-shadow: 0 0 12px rgb(53 230 224 / 0.8);
+  background: var(--panel);
+  border-bottom: 2px solid var(--cyan);
+  box-shadow: 0 4px 18px rgb(53 230 224 / 0.3);
 }
 
 /* Pause finie : le fond clignote, toujours opaque au-dessus de la page. */
 .rest-timer.over {
-  color: #111418;
-  background: #4ade80;
+  color: var(--night);
+  text-shadow: none;
+  background: var(--mint);
   animation: blink 1s step-end infinite;
 }
 
 @keyframes blink {
   50% {
-    color: #f2f2f2;
-    background: #1F1B18;
+    color: var(--mint);
+    background: var(--panel);
   }
 }
 
@@ -266,8 +424,9 @@ summary {
 .set-box {
   margin: 0.5rem -0.375rem 0;
   padding: 0 calc(0.375rem - 1px) 0.5rem;
-  border: 1px solid #4a5260;
-  border-radius: 0.5rem;
+  background: rgb(10 3 20 / 0.4);
+  border: 1px solid var(--line);
+  border-radius: 0.875rem 0.25rem;
 }
 
 /* La dernière et la prochaine fois : mêmes lignes grisées, seule la prochaine se saisit. */
@@ -275,7 +434,7 @@ summary {
 .workout-set.next {
   font-size: 0.85rem;
   text-align: center;
-  color: #858d9a;
+  color: #9a86bb;
   font-variant-numeric: tabular-nums;
 }
 
@@ -290,12 +449,12 @@ summary {
 .last-time {
   margin: 0.5rem 0 0;
   font-size: 0.85rem;
-  color: #9aa3af;
+  color: var(--muted);
 }
 
 /* Prévisionnel. */
 .workout-set input::placeholder {
-  color: #858d9a;
+  color: #9a86bb;
 }
 
 .about summary {
@@ -312,7 +471,7 @@ summary {
 
 .phase small {
   font-size: 0.65rem;
-  color: #9aa3af;
+  color: var(--muted);
 }
 
 .instructions {
@@ -357,7 +516,7 @@ summary {
 .workout-head {
   font-size: 0.8rem;
   text-align: center;
-  color: #9aa3af;
+  color: var(--muted);
 }
 
 .values {
@@ -380,9 +539,10 @@ summary {
   padding: 0.25rem;
   color: inherit;
   background: none;
+  box-shadow: none;
   border-width: 0 0 1px;
   border-style: dashed;
-  border-color: #4a5260;
+  border-color: #7a54aa;
   border-radius: 0;
 }
 
@@ -396,7 +556,30 @@ summary {
   width: 1.5rem;
   height: 1.5rem;
   margin: 0;
-  accent-color: #ff7a1a;
+  appearance: none;
+  display: grid;
+  place-content: center;
+  padding: 0;
+  background: rgb(10 3 20 / 0.6);
+  border: 2px solid var(--cyan);
+  border-radius: 0.5rem 0.125rem;
+}
+
+.done input:checked {
+  background: var(--sunset);
+  border-color: #ffd0e4;
+  box-shadow: 0 0 12px var(--pink);
+}
+
+/* La coche, dessinée avec deux bords. */
+.done input:checked::after {
+  content: '';
+  width: 0.35rem;
+  height: 0.7rem;
+  margin-top: -0.15rem;
+  border: solid #1c0626;
+  border-width: 0 3px 3px 0;
+  transform: rotate(45deg);
 }
 
 /* Synthèse : libellé à gauche, valeur à droite. */
@@ -407,12 +590,25 @@ summary {
 }
 
 .summary dt {
-  color: #9aa3af;
+  color: var(--muted);
 }
 
 .summary dd {
   margin: 0;
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: 1.15rem;
+  color: var(--orange);
   text-align: right;
+}
+
+dl.summary {
+  align-items: center;
+  margin-inline: -0.5rem;
+  padding: 0.75rem calc(0.5rem - 1px);
+  background: rgb(38 18 66 / 0.85);
+  border: 1px solid var(--line);
+  border-radius: 1.25rem 0.25rem;
 }
 
 /* Liste des entraînements : toute la ligne se touche. */
@@ -440,7 +636,7 @@ summary {
 .report-sets th {
   font-size: 0.8rem;
   font-weight: normal;
-  color: #9aa3af;
+  color: var(--cyan);
 }
 
 .report-sets th:first-child,
@@ -450,15 +646,15 @@ summary {
 }
 
 .feeling.easy {
-  --feeling: #7dd3fc;
+  --feeling: #6fd8ff;
 }
 
 .feeling.ok {
-  --feeling: #4ade80;
+  --feeling: var(--mint);
 }
 
 .feeling.hard {
-  --feeling: #ff6b6b;
+  --feeling: var(--red);
 }
 
 span.feeling {
@@ -472,7 +668,8 @@ button.feeling {
 
 button.feeling[aria-pressed='true'] {
   background: var(--feeling);
-  color: #111418;
+  color: var(--night);
+  box-shadow: 0 0 14px var(--feeling);
 }
 
 h1,
@@ -482,17 +679,20 @@ h3 {
 
 h3 {
   margin: 0;
-  font-size: 1rem;
+  font-size: 1.1rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
 }
 
 .error {
-  color: #ff6b6b;
+  color: var(--red);
 }
 
 .banner {
   margin-bottom: 1rem;
   padding: 0 1rem;
-  border: 1px solid #ff6b6b;
+  background: var(--panel);
+  border: 1px solid var(--red);
   border-radius: 0.5rem;
 }
 
@@ -502,33 +702,51 @@ h3 {
 
 dialog {
   color: inherit;
-  background: #1F1B18;
-  border: 1px solid #353c47;
-  border-radius: 0.75rem;
+  background: linear-gradient(160deg, var(--panel-hi), var(--panel));
+  border: 1px solid var(--pink);
+  border-radius: 1.25rem 0.25rem;
+  box-shadow: 0 0 30px rgb(255 61 154 / 0.4);
   overflow-wrap: anywhere;
 }
 
 dialog::backdrop {
-  background: rgb(0 0 0 / 0.6);
+  background: rgb(12 3 24 / 0.75);
 }
 
 .tabs {
   position: fixed;
   inset: auto 0 0 0;
   display: flex;
-  background: #1F1B18;
+  background: #190b2c;
+  box-shadow: 0 -4px 18px rgb(0 0 0 / 0.5);
+}
+
+/* Liseré couchant au-dessus des onglets. */
+.tabs::before {
+  content: '';
+  position: absolute;
+  inset: -2px 0 auto;
+  height: 2px;
+  background: linear-gradient(90deg, var(--cyan), var(--pink), var(--orange));
 }
 
 .tabs a {
   flex: 1;
   padding: 1rem 0;
+  font-family: var(--display);
+  font-weight: 800;
+  font-style: italic;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
   text-align: center;
-  color: #9aa3af;
+  color: var(--muted);
   text-decoration: none;
   border-top: 2px solid transparent;
 }
 
 .tabs a[aria-current='page'] {
-  color: #ff7a1a;
-  border-top-color: #ff7a1a;
+  color: #fff;
+  text-shadow: 0 0 8px var(--pink), 0 0 16px var(--pink);
+  background: linear-gradient(180deg, rgb(255 61 154 / 0.3), transparent);
+  border-top-color: #fff;
 }

@@ -25,8 +25,8 @@ export default defineConfig({
         short_name: 'Muscu',
         lang: 'fr',
         display: 'standalone',
-        background_color: '#111418',
-        theme_color: '#111418',
+        background_color: '#1d0930',
+        theme_color: '#1d0930',
         icons: [
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' },
